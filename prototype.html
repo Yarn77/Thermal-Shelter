@@ -1,0 +1,2826 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIH26051 | Area-Specific Shelter Thermal Comfort & Cost Simulator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#131c2e',
+              925: '#0b1120',
+              950: '#060a14'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars & Technical Aesthetic */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+
+    /* Subtle Engineering Grid Background */
+    .bg-tech-grid {
+      background-size: 32px 32px;
+      background-image: 
+        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    }
+
+    /* Interactive Hoverable Box Effect */
+    [data-tooltip-title] {
+      position: relative;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    [data-tooltip-title]:hover {
+      border-color: rgba(16, 185, 129, 0.65) !important;
+      box-shadow: 0 8px 25px -5px rgba(16, 185, 129, 0.15), 0 0 0 1px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #10b981;
+      height: 16px;
+      width: 16px;
+      border-radius: 999px;
+      border: 2px solid #064e3b;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background-color: #34d399;
+    }
+
+    /* Floating Tooltip transitions */
+    #global-tooltip {
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+      z-index: 9999;
+    }
+
+    /* Keep the existing layout and interactions, but make the page easier to scan. */
+    body[data-theme="light"].bg-tech-grid {
+      background-color: #f8fafc !important;
+      background-image: none !important;
+      color: #1f2937 !important;
+    }
+
+    body[data-theme="light"] [class*="bg-slate-950"],
+    body[data-theme="light"] [class*="bg-slate-925"],
+    body[data-theme="light"] [class*="bg-slate-900"],
+    body[data-theme="light"] [class*="bg-slate-850"] {
+      background-color: #ffffff !important;
+    }
+
+    body[data-theme="light"] [class*="bg-slate-800"] {
+      background-color: #f1f5f9 !important;
+    }
+
+    body[data-theme="light"] [class*="bg-slate-700"] {
+      background-color: #e2e8f0 !important;
+    }
+
+    body[data-theme="light"] [class*="bg-emerald-950"] {
+      background-color: #ecfdf5 !important;
+    }
+
+    body[data-theme="light"] [class*="bg-gradient-to-"] {
+      background-image: none !important;
+      background-color: #ecfdf5 !important;
+    }
+
+    body[data-theme="light"] .pointer-events-none[class*="bg-gradient-to-"] {
+      background-color: transparent !important;
+    }
+
+    body[data-theme="light"] button[class*="bg-gradient-to-"] {
+      background-color: #10b981 !important;
+    }
+
+    body[data-theme="light"] [class*="text-slate-"],
+    body[data-theme="light"] [class~="text-white"] {
+      color: #334155 !important;
+    }
+
+    body[data-theme="light"] [class~="text-transparent"] {
+      color: #047857 !important;
+      -webkit-text-fill-color: #047857 !important;
+    }
+
+    body[data-theme="light"] [class*="text-emerald-300"],
+    body[data-theme="light"] [class*="text-emerald-400"] {
+      color: #047857 !important;
+    }
+
+    body[data-theme="light"] [class*="text-teal-300"],
+    body[data-theme="light"] [class*="text-teal-400"] {
+      color: #0f766e !important;
+    }
+
+    body[data-theme="light"] [class*="text-rose-300"],
+    body[data-theme="light"] [class*="text-rose-400"] {
+      color: #be123c !important;
+    }
+
+    body[data-theme="light"] [class*="text-amber-300"],
+    body[data-theme="light"] [class*="text-amber-400"] {
+      color: #b45309 !important;
+    }
+
+    body[data-theme="light"] [class*="text-sky-300"],
+    body[data-theme="light"] [class*="text-sky-400"] {
+      color: #0369a1 !important;
+    }
+
+    body[data-theme="light"] [class*="border-slate-"] {
+      border-color: #dbe3ed !important;
+    }
+
+    body[data-theme="light"] [class*="backdrop-blur"] {
+      backdrop-filter: none !important;
+    }
+
+    body[data-theme="light"] [class*="shadow-"] {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    body[data-theme="light"] [data-tooltip-title]:hover {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    body[data-theme="light"] #toast-notification,
+    body[data-theme="light"] #global-tooltip {
+      backdrop-filter: none !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+    }
+
+    body[data-theme="dark"].bg-tech-grid {
+      background-color: #060a14 !important;
+      background-image: none !important;
+      color: #e2e8f0 !important;
+    }
+
+    body[data-theme="dark"] [class*="bg-slate-950"],
+    body[data-theme="dark"] [class*="bg-slate-925"] {
+      background-color: #060a14 !important;
+    }
+
+    body[data-theme="dark"] [class*="bg-slate-900"],
+    body[data-theme="dark"] [class*="bg-slate-850"] {
+      background-color: #0f172a !important;
+    }
+
+    body[data-theme="dark"] [class*="bg-slate-800"] {
+      background-color: #1e293b !important;
+    }
+
+    body[data-theme="dark"] [class*="bg-slate-700"] {
+      background-color: #334155 !important;
+    }
+
+    body[data-theme="dark"] [class*="bg-emerald-950"] {
+      background-color: #022c22 !important;
+    }
+
+    body[data-theme="dark"] [class*="text-slate-"],
+    body[data-theme="dark"] [class~="text-white"] {
+      color: #e2e8f0 !important;
+    }
+
+    body[data-theme="dark"] [class*="border-slate-"] {
+      border-color: #334155 !important;
+    }
+
+    body[data-theme="dark"] [class*="shadow-"] {
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;
+    }
+
+    body[data-theme="dark"] [data-tooltip-title]:hover {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+
+<body data-theme="light" class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 min-h-screen flex flex-col bg-tech-grid">
+
+  <!-- =====================================================================
+       FLOATING SMART HOVER TOOLTIP ENGINE
+       ===================================================================== -->
+  <div id="global-tooltip" class="fixed opacity-0 scale-95 max-w-xs sm:max-w-sm bg-slate-900/95 backdrop-blur-md border border-emerald-500/50 rounded-xl p-3.5 shadow-2xl text-xs text-slate-200">
+    <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-800">
+      <div class="flex items-center gap-1.5 font-semibold text-emerald-400">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <span id="tooltip-title">Physics & Budget Insight</span>
+      </div>
+      <span id="tooltip-tag" class="px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-emerald-500/10 text-emerald-300 rounded border border-emerald-500/20">SIH Model</span>
+    </div>
+    <p id="tooltip-body" class="leading-relaxed text-slate-300"></p>
+    <div id="tooltip-formula-wrap" class="mt-2 pt-1.5 border-t border-slate-800/80 hidden">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 block mb-0.5">Governing Relation / Impact:</span>
+      <code id="tooltip-formula" class="font-mono text-[11px] text-amber-300 bg-slate-950/80 px-2 py-1 rounded block"></code>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-emerald-950/95 border border-emerald-500/50 text-emerald-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+    <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></div>
+    <div>
+      <div id="toast-title" class="text-xs font-bold uppercase tracking-wider text-emerald-400">Material Loaded</div>
+      <div id="toast-msg" class="text-sm font-medium">Applied to Simulator</div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP PERSISTENT NAVIGATION BAR
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Brand / Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchPage('home')"
+           data-tooltip-title="ThermoShelter SIH26051 Platform"
+           data-tooltip-tag="Navigation"
+           data-tooltip-body="Area-Specific Shelter Thermal Comfort & Cost Simulation Engine developed for Smart India Hackathon. Click to return to the Project Pitch Home Page."
+           data-tooltip-formula="Passive Solar + PCM Latent Storage + Psychrometrics">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/30">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base tracking-tight text-white">ThermoShelter<span class="text-emerald-400">.AI</span></span>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">SIH26051</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden md:block">Area-Specific Shelter Thermal Comfort Maintenance Model</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+        <button id="nav-home" onclick="switchPage('home')"
+                class="nav-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 bg-emerald-500 text-slate-950 font-semibold shadow-md"
+                data-tooltip-title="1. Project Overview & SIH Pitch"
+                data-tooltip-tag="Page 1"
+                data-tooltip-body="Explore the SIH problem statement, target defense & disaster users, literature research, gap analysis, proposed innovation, and mathematical approach.">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          <span>Project Overview</span>
+        </button>
+
+        <button id="nav-simulator" onclick="switchPage('simulator')"
+                class="nav-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/60"
+                data-tooltip-title="2. 24-Hour Thermal & Budget Simulator"
+                data-tooltip-tag="Page 2"
+                data-tooltip-body="Interactive demonstration estimating indoor temperature, phase delay, simplified comfort, dew-point condensation, and construction cost."
+                data-tooltip-formula="Illustrative hourly climate profile + simplified thermal estimates">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          <span>24h Simulator & Cost</span>
+        </button>
+
+        <button id="nav-materials" onclick="switchPage('materials')"
+                class="nav-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/60"
+                data-tooltip-title="3. Materials & PCM Encyclopedia"
+                data-tooltip-tag="Page 3"
+                data-tooltip-body="Compare traditional high-mass materials, Phase Change Materials (PCMs), and super-insulators with pros, cons, integration methods, and one-click simulator loading.">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          <span>Materials & PCMs</span>
+        </button>
+      </nav>
+
+      <button id="theme-toggle" type="button" onclick="toggleTheme()"
+              class="shrink-0 px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium transition-colors"
+              aria-label="Switch to dark mode" aria-pressed="false">
+        Dark mode
+      </button>
+
+      <!-- Tooltip Mode Indicator -->
+      <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300"
+           data-tooltip-title="Interactive Physics Inspector Active"
+           data-tooltip-tag="UX Feature"
+           data-tooltip-body="Hover over any box, metric card, slider, chart, or material card anywhere on the website to inspect its underlying building physics and budget impact.">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Hover any box for <strong class="text-emerald-400">(i) Physics & Cost Insights</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       PAGE 1: HOME PAGE (PROJECT OVERVIEW & SIH PITCH)
+       ===================================================================== -->
+  <main id="page-home" class="flex-1">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden border-b border-slate-800/80 py-14 sm:py-20">
+      <div class="absolute inset-0 bg-gradient-to-b from-emerald-500/5 via-transparent to-transparent pointer-events-none"></div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono mb-6"
+             data-tooltip-title="Smart India Hackathon Problem Statement"
+             data-tooltip-tag="SIH26051"
+             data-tooltip-body="This project directly addresses the challenge of designing climate-adaptive, passive-first shelters for extreme Indian geographies such as Ladakh, Siachen, and the Thar Desert.">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>SIH PROBLEM STATEMENT | PASSIVE SOLAR & PHASE-CHANGE THERMAL MODELING</span>
+          <span class="text-emerald-400 font-bold">(i)</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] mb-6"
+            data-tooltip-title="Core Project Objective"
+            data-tooltip-tag="Overview"
+            data-tooltip-body="Instead of deploying identical canvas or thin-metal tents everywhere, our software calculates the exact combination of thermal mass, Phase Change Materials (PCMs), insulation, and geometry required to maintain indoor comfort naturally.">
+          Software Based Model Development for Design of <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-300">Area Specific Shelter</span> for Thermal Comfort Maintenance
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-300 max-w-3xl leading-relaxed mb-8">
+          Replacing brute-force diesel space heaters in extreme environments like <strong class="text-white">Ladakh (-25°C)</strong> and <strong class="text-white">Thar (+44°C)</strong> with an accessible, physics-driven simulation engine. Designed so field commanders and relief planners can optimize <span class="text-emerald-400 font-medium">thermal phase delay</span>, <span class="text-emerald-400 font-medium">PCM latent heat storage</span>, <span class="text-emerald-400 font-medium">human metabolic heat</span>, and <span class="text-amber-300 font-medium">lifecycle logistics budgets</span> without writing a single line of code.
+        </p>
+
+        <!-- Hero CTA Buttons -->
+        <div class="flex flex-wrap items-center gap-4">
+          <button onclick="switchPage('simulator')"
+                  class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 flex items-center gap-2.5 transition-all transform hover:-translate-y-0.5"
+                  data-tooltip-title="Launch Interactive 24-Hour Simulator"
+                  data-tooltip-tag="Action"
+                  data-tooltip-body="Jump straight to the parametric dashboard to simulate 24-hour temperature curves, phase lag, condensation safety, and construction cost.">
+            <span>Launch 24-Hour Thermal & Cost Simulator</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+          </button>
+
+          <button onclick="switchPage('materials')"
+                  class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold text-sm sm:text-base border border-slate-700 flex items-center gap-2 transition-all"
+                  data-tooltip-title="Explore Materials & PCM Database"
+                  data-tooltip-tag="Encyclopedia"
+                  data-tooltip-body="Inspect Rammed Earth, Solid Stone, Microencapsulated Paraffin PCM, Salt-Hydrate PCM, and Aerogel insulation with pros, cons, and cost-effectiveness.">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+            <span>Explore Materials & PCM Encyclopedia</span>
+          </button>
+
+          <a href="#pitch-sections"
+             class="px-4 py-3.5 rounded-xl text-slate-400 hover:text-emerald-400 text-sm font-medium flex items-center gap-1.5 transition-colors">
+            <span>Scroll for Full Problem Breakdown</span>
+            <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </a>
+        </div>
+
+        <!-- Quick Highlights Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Peak Phase Delay (Thermal Time Lag)"
+               data-tooltip-tag="Core Physics"
+               data-tooltip-body="The time in hours it takes for peak daytime solar heat hitting the exterior wall to travel through the material and release inside the shelter at night."
+               data-tooltip-formula="φ = 8 to 10 hrs shifts noon sun to midnight warmth">
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-mono uppercase text-slate-400">Optimal Phase Delay</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <div class="text-2xl font-bold text-white mt-1">8 – 10 Hours</div>
+            <div class="text-xs text-emerald-400 mt-1">Shifts daytime sun to freezing night</div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Phase Change Material (PCM) Latent Storage"
+               data-tooltip-tag="Material Science"
+               data-tooltip-body="PCMs absorb 140–180 kJ/kg of latent heat while melting at a tuned comfort temperature (21°C–22°C), delivering the thermal lag of thick stone in a lightweight modular panel."
+               data-tooltip-formula="Cp,eff(T) = (L / ΔT) + Cp,avg">
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-mono uppercase text-slate-400">PCM Weight Reduction</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <div class="text-2xl font-bold text-white mt-1">~85% Lighter</div>
+            <div class="text-xs text-teal-400 mt-1">vs. 300mm concrete/stone walls</div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Human Occupant Metabolic Heat & Moisture"
+               data-tooltip-tag="Bio-Thermal"
+               data-tooltip-body="Every resting soldier emits ~75W sensible heat (warming the air) and ~40W latent heat (water vapor). Ignoring this causes inaccurate heating sizing or severe wall condensation."
+               data-tooltip-formula="Q_occ = N × (75W Sensible + 40W Latent)">
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-mono uppercase text-slate-400">Human Heat Credit</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <div class="text-2xl font-bold text-white mt-1">115W / Person</div>
+            <div class="text-xs text-amber-400 mt-1">Sensible + Latent psychrometrics</div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Operational Fuel & Budget Impact"
+               data-tooltip-tag="Defense Budget"
+               data-tooltip-body="Transporting kerosene/diesel to high-altitude outposts like Ladakh costs multiples of base fuel price. Passive thermal retention slashes continuous fuel burn by 65–85%."
+               data-tooltip-formula="ROI Payback < 1 Winter Season">
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-mono uppercase text-slate-400">Heating Fuel Saved</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <div class="text-2xl font-bold text-white mt-1">65% – 85%</div>
+            <div class="text-xs text-emerald-400 mt-1">Eliminates continuous bukhari burn</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         5 STRUCTURED SIH NARRATIVE SECTIONS (SCROLL DOWN)
+         =================================================================== -->
+    <section id="pitch-sections" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+      <div class="text-center max-w-3xl mx-auto mb-10">
+        <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">Structured SIH Architecture</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Why This Problem Exists & How Our Model Solves It</h2>
+        <p class="text-sm text-slate-400 mt-2">Hover over any section or sub-card below to inspect the engineering justification and budget impact.</p>
+      </div>
+
+      <!-- 1. PROBLEM STATEMENT -->
+      <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
+               data-tooltip-title="Section 1: The Core SIH Problem"
+               data-tooltip-tag="Problem Statement"
+               data-tooltip-body="Generic shelters ignore local solar radiation, diurnal temperature swings, and humidity, forcing troops and disaster victims to endure freezing nights or toxic diesel fumes.">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 font-mono font-bold flex items-center justify-center text-lg">01</span>
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-rose-400">Why This Problem Statement Exists</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">Problem Statement & Target Users</h3>
+            </div>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Hover cards for details (i)</span>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-5"
+               data-tooltip-title="The Actual Field Problem"
+               data-tooltip-tag="Thermal Failure"
+               data-tooltip-body="Standard FRP or canvas tents have near-zero thermal lag (< 0.5 hrs) and poor R-values. As soon as the sun sets in Ladakh, indoor temperatures plummet below freezing within 30 minutes.">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-semibold text-rose-300 text-base">The Core Problem in Extreme Climates</h4>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Temporary and emergency shelters deployed in extreme climatic zones—such as freezing high-altitude deserts in <strong class="text-white">Ladakh & Siachen (-15°C to -30°C)</strong> or scorching arid zones in the <strong class="text-white">Thar Desert (+44°C)</strong>—are currently deployed as <span class="underline decoration-rose-500/60">generic, one-size-fits-all structures</span>. Because their geometry, orientation, and wall composites are not tailored to the local climate, they fail to naturally regulate internal temperatures, causing hypothermia risk, heat stress, and severe operational fatigue.
+            </p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-5"
+               data-tooltip-title="Who Uses This Software?"
+               data-tooltip-tag="Target Users"
+               data-tooltip-body="Field engineers, logistics officers, and disaster planners are often non-thermodynamic specialists who need instant material & geometry bills-of-materials before deploying shelters.">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-semibold text-emerald-300 text-base">Target Users & Stakeholders</h4>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <ul class="text-sm text-slate-300 space-y-2">
+              <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">▸</span> <span><strong class="text-white">Defense Organizations (DRDO, Indian Army, ITBP):</strong> High-altitude forward operating bases requiring fuel-independent passive warmth.</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">▸</span> <span><strong class="text-white">National Disaster Response Force (NDRF):</strong> Rapid post-earthquake, flood, or cyclone relief camps across diverse Indian climate zones.</span></li>
+              <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">▸</span> <span><strong class="text-white">Border Roads Organisation (BRO) & Field Planners:</strong> Non-specialist officers who need to select optimal shelter materials without CAD/CFD training.</span></li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. RESEARCH -->
+      <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
+               data-tooltip-title="Section 2: Literature & Technology Research"
+               data-tooltip-tag="Research"
+               data-tooltip-body="Our research spans active military heating systems, vernacular passive solar architecture, micro/macro-encapsulated Phase Change Materials, and legacy thermal simulation tools.">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 font-mono font-bold flex items-center justify-center text-lg">02</span>
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-amber-400">Current Available Solutions Investigated</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">Research: Existing Solutions & Technologies</h3>
+            </div>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">4 Domains Researched (i)</span>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Active Mechanical Heating & HVAC"
+               data-tooltip-tag="Current Practice"
+               data-tooltip-body="Kerosene 'bukharis' and diesel heaters burn 5–12 liters of fuel per shelter daily, creating carbon monoxide risks and demanding expensive high-altitude fuel convoys.">
+            <div class="text-xs font-mono text-amber-400 mb-1 flex justify-between"><span>01. ACTIVE SYSTEMS</span><span>(i)</span></div>
+            <h4 class="font-bold text-white text-sm mb-2">Kerosene Bukharis & Diesel HVAC</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">Current shelters rely on burning fossil fuels 24/7 for space heating in cold zones or running diesel generators for AC in hot zones. High recurring cost and carbon monoxide risk.</p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Vernacular High-Mass Architecture"
+               data-tooltip-tag="Passive Mass"
+               data-tooltip-body="300mm Rammed Earth and Stone walls achieve an 8.5-hour thermal phase delay, storing daytime solar heat and releasing it at midnight, but weigh tons per shelter.">
+            <div class="text-xs font-mono text-amber-400 mb-1 flex justify-between"><span>02. HIGH THERMAL MASS</span><span>(i)</span></div>
+            <h4 class="font-bold text-white text-sm mb-2">Rammed Earth, Stone & Brick</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">Traditional Ladakhi mud-brick and 300mm rammed earth offer 8–9 hours of thermal time lag (phase delay), naturally smoothing diurnal swings, but are heavy and slow to build.</p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Phase Change Materials (PCMs)"
+               data-tooltip-tag="Advanced Composites"
+               data-tooltip-body="Organic paraffins and inorganic salt hydrates absorb massive latent heat (140–180 kJ/kg) at a constant melting temperature (e.g., 21–22°C), pausing heat transfer in thin panels.">
+            <div class="text-xs font-mono text-amber-400 mb-1 flex justify-between"><span>03. LATENT HEAT STORAGE</span><span>(i)</span></div>
+            <h4 class="font-bold text-white text-sm mb-2">Micro & Macro PCMs</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">Microencapsulated paraffin drywall and macro-encapsulated salt-hydrate tubes mimic the thermal inertia of thick concrete at a fraction of the weight via latent fusion heat.</p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4"
+               data-tooltip-title="Legacy Simulation Suites"
+               data-tooltip-tag="Software Review"
+               data-tooltip-body="Tools like EnergyPlus, TRNSYS, and ANSYS Fluent require complex 3D CAD geometry, mesh generation, and specialized mechanical engineering training.">
+            <div class="text-xs font-mono text-amber-400 mb-1 flex justify-between"><span>04. LEGACY SOFTWARE</span><span>(i)</span></div>
+            <h4 class="font-bold text-white text-sm mb-2">EnergyPlus, TRNSYS & ANSYS</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">Existing building physics engines are designed for commercial skyscrapers, requiring hours of 3D CAD setup and advanced thermodynamic expertise unavailable in the field.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. GAP ANALYSIS -->
+      <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
+               data-tooltip-title="Section 3: Critical Gap Analysis"
+               data-tooltip-tag="Why Improvement Is Needed"
+               data-tooltip-body="Identifies why current field practices and basic R-value calculators fail, and how our integrated transient + psychrometric + cost model bridges the gap.">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-400 font-mono font-bold flex items-center justify-center text-lg">03</span>
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Why Existing Solutions Fail</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">Gap Analysis: Limitations vs. What Our Project Addresses</h3>
+            </div>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">4 Core Gaps Bridged (i)</span>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-slate-950/70 border border-rose-500/30 rounded-xl p-5 space-y-3"
+               data-tooltip-title="Limitations of Existing Solutions"
+               data-tooltip-tag="Current Bottlenecks"
+               data-tooltip-body="Static U-value spreadsheets cannot model hourly solar phase delay, PCM melting plateaus, or indoor sweat accumulation leading to wall condensation.">
+            <h4 class="font-bold text-rose-400 text-sm uppercase tracking-wider flex justify-between">
+              <span>✖ Limitations of Current Approaches</span>
+              <span>(i)</span>
+            </h4>
+            <ul class="text-sm text-slate-300 space-y-2.5">
+              <li><strong class="text-white">1. Extreme Fuel Logistics Vulnerability:</strong> Supplying continuous kerosene/diesel to remote Himalayan outposts drains defense budgets and puts supply convoys at risk.</li>
+              <li><strong class="text-white">2. Static R-Value Calculators Ignore Phase Delay:</strong> Basic insulation calculators only compute steady-state heat loss, ignoring <em>when</em> peak daytime solar warmth reaches the interior.</li>
+              <li><strong class="text-white">3. Blindness to Human Heat & Condensation Failure:</strong> Existing tools often ignore the ~115W of heat and moisture emitted per occupant, leading to severe interior wall condensation that ruins insulation.</li>
+              <li><strong class="text-white">4. Unusable by Non-Engineers:</strong> Legacy CFD/BEM software cannot be operated rapidly by field commanders comparing shelter kits and budgets.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-950/70 border border-emerald-500/30 rounded-xl p-5 space-y-3"
+               data-tooltip-title="How Our Project Bridges the Gap"
+               data-tooltip-tag="SIH Value Addition"
+               data-tooltip-body="Combines transient 24-hour physics, PCM latent heat spikes, human psychrometrics, and logistics ROI into a 10-second decision dashboard.">
+            <h4 class="font-bold text-emerald-400 text-sm uppercase tracking-wider flex justify-between">
+              <span>✔ What Our Project Directly Addresses</span>
+              <span>(i)</span>
+            </h4>
+            <ul class="text-sm text-slate-300 space-y-2.5">
+              <li><strong class="text-white">1. Optimal Thermal Lag Tuning (Not Just Max Insulation):</strong> Matches material thickness and PCM melting points to shift daytime solar gain into the freezing night hours.</li>
+              <li><strong class="text-white">2. Dynamic PCM Effective Heat Capacity Engine:</strong> Models the exact latent heat spike ($L/\Delta T$) of micro- and macro-encapsulated PCMs without complex mesh setups.</li>
+              <li><strong class="text-white">3. Occupant Heat & Dew-Point Estimate:</strong> Accounts for occupant sensible/latent heat, shows an approximate comfort indicator, and flags potential wall condensation.</li>
+              <li><strong class="text-white">4. Budget & Weight Trade-off Estimates:</strong> Compares estimated upfront construction cost and transport weight with indicative seasonal heating-fuel savings.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. PROPOSED SOLUTION -->
+      <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
+               data-tooltip-title="Section 4: Proposed Solution & Innovation"
+               data-tooltip-tag="Proposed Solution"
+               data-tooltip-body="An intuitive, zero-CAD parametric simulator that turns complex differential heat-transfer equations into actionable material, geometry, and budget recommendations.">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-mono font-bold flex items-center justify-center text-lg">04</span>
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Our Innovation & Key Features</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">Proposed Solution: Zero-CAD Parametric Shelter Optimizer</h3>
+            </div>
+          </div>
+          <button onclick="switchPage('simulator')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500 hover:text-slate-950 transition-all font-semibold">
+            Try Live Simulator →
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-5">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Feature 1: 24-Hour Transient Diurnal Predictor"
+               data-tooltip-tag="Simulation Core"
+               data-tooltip-body="Simulates outdoor vs. indoor temperature, inner wall surface temperature, and dew point across all 24 hours, highlighting the exact thermal lag Δt.">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm mb-3">A</div>
+            <h4 class="font-bold text-white text-base mb-1.5">24-Hour Diurnal & Phase Delay Visualizer</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Plots hourly external ambient temperature against simulated internal air temperature, inner wall surface temperature, and the <strong>18°C–24°C habitable green zone</strong>, clearly marking the Peak Phase Delay in hours.
+            </p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Feature 2: Comfort Estimate & Dew-Point Check"
+               data-tooltip-tag="Occupant Health"
+               data-tooltip-body="Shows a simplified temperature-and-humidity comfort indicator and compares inner wall temperature with indoor dew point to flag possible condensation.">
+            <div class="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400 flex items-center justify-center font-mono font-bold text-sm mb-3">B</div>
+            <h4 class="font-bold text-white text-base mb-1.5">Human Metabolic & Condensation Guard</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Integrates estimated occupant sensible heat (75–120W) and latent moisture (40–60W), displays an approximate comfort indicator, and highlights potential condensation risk.
+            </p>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Feature 3: Cost, Weight & Fuel ROI Calculator"
+               data-tooltip-tag="Budget Impact"
+               data-tooltip-body="Estimates upfront construction cost and transport weight, then compares cold-climate heating-fuel savings over the selected season.">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center font-mono font-bold text-sm mb-3">C</div>
+            <h4 class="font-bold text-white text-base mb-1.5">Defense Logistics & Budget ROI Engine</h4>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Compares estimated upfront material cost and transport weight with indicative heating-fuel savings for the selected climate season.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5. TECHNICAL APPROACH -->
+      <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
+               data-tooltip-title="Section 5: Mathematical & Software Architecture"
+               data-tooltip-tag="Technical Approach"
+               data-tooltip-body="Summarizes the heat-storage, heat-transfer, and dew-point concepts behind this simplified demonstration model.">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-800">
+          <div class="flex items-center gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/40 text-purple-400 font-mono font-bold flex items-center justify-center text-lg">05</span>
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-purple-400">Physics Equations & Software Stack</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">Technical Approach: Mathematical Models & Tools</h3>
+            </div>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Model assumptions (i)</span>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Effective Heat Capacity Method for PCMs"
+               data-tooltip-tag="Latent Heat Math"
+               data-tooltip-body="Instead of tracking moving solid-liquid boundaries, we combine sensible and latent heat into a temperature-dependent specific heat Cp,eff(T) that spikes by L/ΔT during melting."
+               data-tooltip-formula="Cp,eff(T) = L/ΔT + (Cp,s + Cp,l)/2  for T_m ≤ T ≤ T_m + ΔT">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-mono uppercase text-purple-400 font-semibold">1. PCM Effective Heat Capacity Method</span>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">Models Phase Change Material melting/solidification over range $\Delta T$ without numerical instability:</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 font-mono text-xs text-emerald-300 overflow-x-auto">
+              C_p,eff(T) = C_p,solid &nbsp;&nbsp;[if T &lt; T_melt]<br/>
+              C_p,eff(T) = (L / ΔT) + ½(C_p,s + C_p,l) &nbsp;&nbsp;[if T_melt ≤ T ≤ T_melt + ΔT]<br/>
+              C_p,eff(T) = C_p,liquid &nbsp;[if T &gt; T_melt + ΔT]
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Simplified Heat Balance & Phase Delay"
+               data-tooltip-tag="Demonstration model"
+               data-tooltip-body="The demo uses an hourly sinusoidal outdoor profile and an empirical temperature response. This general heat-balance equation is explanatory; it is not a full finite-difference solver."
+               data-tooltip-formula="C_wall (dT/dt) = Q_solar + Q_occ,sens - U·A(T_in - T_out) - Q_vent">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-mono uppercase text-purple-400 font-semibold">2. Transient Thermal Balance & Phase Lag</span>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">General heat-flow relation used to explain solar gains, internal heat, envelope loss, and ventilation:</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 font-mono text-xs text-amber-300 overflow-x-auto">
+              Q_total(t) = Q_solar(t) + (N_occ × q_sens + Q_equip) - U_env·A·ΔT - Q_vent(HRV)<br/>
+              Phase Delay φ ≈ 0.023 × d × √(ρ · C_p,eff / k) + Δφ_PCM
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Magnus-Tetens Dew Point & Psychrometrics"
+               data-tooltip-tag="Condensation Math"
+               data-tooltip-body="Computes indoor relative humidity from occupant latent respiration/sweat (40–60W/person) vs. ventilation rate (ACH), flagging condensation if T_wall,inner ≤ T_dew."
+               data-tooltip-formula="γ = ln(RH/100) + 17.625·T/(243.04+T); T_dew = 243.04·γ/(17.625-γ)">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-mono uppercase text-purple-400 font-semibold">3. Psychrometric Dew-Point & Comfort Estimate</span>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">Predicts interior moisture accumulation and checks wall surface temperature against condensation point:</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 font-mono text-xs text-sky-300 overflow-x-auto">
+              T_dew = [243.04 × (ln(RH/100) + 17.625·T/(243.04+T))] / [17.625 - γ]<br/>
+              Condensation Alert if: T_surface,inner(t) ≤ T_dew(t) + 0.5°C
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-5"
+               data-tooltip-title="Software & Deployment Stack"
+               data-tooltip-tag="Architecture"
+               data-tooltip-body="Designed with a modular numerical simulation engine (Python/NumPy/MATLAB compatible) paired with an interactive reactive web dashboard so non-engineers can run instant parametric studies.">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-mono uppercase text-purple-400 font-semibold">4. Engineering Stack & Why We Chose It</span>
+              <span class="text-xs font-mono text-slate-400">(i)</span>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">Built for zero-install field accessibility, rapid parametric sweeps, and transparent visual verification:</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                <strong class="text-white block">Numerical Engine:</strong>
+                <span class="text-slate-400">Hourly climate curve + simplified empirical thermal and PCM estimates</span>
+              </div>
+              <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                <strong class="text-white block">UI / Visualization:</strong>
+                <span class="text-slate-400">Reactive Sidebar + Chart.js Diurnal & $C_{p,eff}$ plots + Streamlit-style KPI layout</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bottom Call to Action Banner -->
+      <div class="bg-gradient-to-r from-emerald-950/90 via-slate-900 to-teal-950/90 border border-emerald-500/40 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div>
+          <span class="text-xs font-mono uppercase text-emerald-400">Ready to Test the Physics Engine?</span>
+          <h3 class="text-xl sm:text-2xl font-bold text-white mt-1">Simulate a 24-Hour Shelter Cycle & Calculate Budget Impact</h3>
+          <p class="text-sm text-slate-300 mt-1">Adjust climate zones, PCM walls, insulation thickness, and soldier occupancy in real time.</p>
+        </div>
+        <button onclick="switchPage('simulator')" class="shrink-0 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 transition-all">
+          Open 24h Simulator Dashboard →
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       PAGE 2: MAIN SIMULATOR (24-HOUR CYCLE & COST/BUDGET CALCULATOR)
+       ===================================================================== -->
+  <main id="page-simulator" class="flex-1 hidden">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <p class="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+        Prototype estimates only: climate profiles are built in, the comfort score is approximate, and costs exclude the foundation/floor structure, labor, and installation. Validate inputs and results with measured data before making design decisions.
+      </p>
+      
+      <!-- Top Scenario Preset Bar -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 mb-6 flex flex-wrap items-center justify-between gap-3"
+           data-tooltip-title="Quick Scenario Presets"
+           data-tooltip-tag="Benchmark Cases"
+           data-tooltip-body="Load pre-configured engineering scenarios to immediately see the difference between an uninsulated tent failure, traditional heavy stone, and an optimized PCM shelter.">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">Quick Benchmark Scenarios:</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="applyPreset('ladakh_pcm')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-all">
+            ★ Optimal Ladakh PCM Shelter (Recommended)
+          </button>
+          <button onclick="applyPreset('traditional_stone')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+            ⛰ Traditional Heavy Stone (300mm)
+          </button>
+          <button onclick="applyPreset('metal_failure')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-all">
+            ⚠ Uninsulated Metal Tent (Failure Case)
+          </button>
+          <button onclick="applyPreset('thar_cooling')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-all">
+            ☀ Thar Desert Passive Cooling
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Grid: Left Sidebar Controls + Right Visualization & KPIs -->
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- ===============================================================
+             LEFT SIDEBAR: PARAMETRIC CONTROLS (4 COLS ON LG)
+             =============================================================== -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-slate-900/95 border border-slate-800 rounded-2xl p-5 space-y-5 shadow-xl">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-emerald-400">Streamlit-Style Control Panel</span>
+              <h2 class="text-base font-bold text-white">Shelter Parameters</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">(i) Hover boxes</span>
+          </div>
+
+          <!-- 1. Climate Zone -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-2"
+               data-tooltip-title="1. Deployment Climate Zone"
+               data-tooltip-tag="Boundary Condition"
+               data-tooltip-body="Loads authentic 24-hour diurnal outdoor temperature swings, peak daytime solar irradiance (W/m²), and ambient relative humidity for the selected Indian operational theater."
+               data-tooltip-formula="T_out(t) = T_mean + ΔT_amp · sin(2π(t-8)/24)">
+            <div class="flex justify-between items-center">
+              <label for="sim-climate" class="text-xs font-semibold text-slate-200 uppercase tracking-wider">1. Climate & Location</label>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <select id="sim-climate" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="ladakh">Ladakh Cold Desert (-14°C to +6°C | High Solar)</option>
+              <option value="siachen">Siachen Extreme Alpine (-28°C to -8°C | Extreme Cold)</option>
+              <option value="thar">Thar Hot Arid Desert (+18°C to +44°C | Intense Heat)</option>
+              <option value="coastal">Coastal Relief Zone (+24°C to +34°C | 80% Humid)</option>
+            </select>
+            <div id="climate-summary-pill" class="text-[11px] font-mono text-slate-400 flex justify-between pt-1">
+              <span>Min: -14°C | Max: +6°C</span>
+              <span>Solar: 850 W/m²</span>
+            </div>
+          </div>
+
+          <!-- 2. Shelter Geometry -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-3"
+               data-tooltip-title="2. Shelter Geometry & Solar Aperture"
+               data-tooltip-tag="Envelope Area"
+               data-tooltip-body="Controls the floor area, internal air volume, and external wall/roof surface area. Increasing South-Facing Solar Glazing captures more free daytime solar heat, but increases nighttime heat loss if over-sized."
+               data-tooltip-formula="Surface-to-Volume Ratio + Direct Solar Gain Q_solar">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">2. Geometry & Glazing</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Length (m)</label>
+                <input id="sim-length" type="number" min="2" max="20" step="0.5" value="6" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Width (m)</label>
+                <input id="sim-width" type="number" min="2" max="15" step="0.5" value="4" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">Height (m)</label>
+                <input id="sim-height" type="number" min="2" max="5" step="0.1" value="2.5" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+              </div>
+            </div>
+            <p id="sim-input-error" class="hidden text-xs text-rose-600" role="alert" aria-live="polite"></p>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">South Solar Window Area</span>
+                <span id="val-window" class="font-mono text-emerald-400 font-semibold">3.0 m²</span>
+              </div>
+              <input id="sim-window" type="range" min="0" max="10" step="0.5" value="3.0" oninput="runSimulation()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 3. Structural / Thermal Mass Material -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-2.5"
+               data-tooltip-title="3. Structural / Thermal Mass Layer"
+               data-tooltip-tag="Phase Delay Core"
+               data-tooltip-body="Determines how much solar and internal thermal energy the walls store and how many hours peak heat transfer is delayed (Thermal Time Lag). PCM panels use latent heat of fusion to store massive energy in thin profiles."
+               data-tooltip-formula="α = k / (ρ · Cp,eff) → Controls Thermal Lag φ">
+            <div class="flex justify-between items-center">
+              <label for="sim-material" class="text-xs font-semibold text-slate-200 uppercase tracking-wider">3. Wall & Thermal Mass</label>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <select id="sim-material" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="pcm_macro">Macro-Encapsulated Salt-Hydrate PCM Panel (75mm)</option>
+              <option value="pcm_micro">Microencapsulated Paraffin PCM Drywall (50mm)</option>
+              <option value="pcm_mat">Shape-Stabilized PCM Composite Mat (45mm)</option>
+              <option value="rammed_earth">Rammed Earth / Local Stone (300mm)</option>
+              <option value="solid_brick">Solid Double Brick Wall (220mm)</option>
+              <option value="dense_concrete">Dense Concrete Precast Panel (200mm)</option>
+              <option value="timber">Timber Cladding Panel (40mm)</option>
+              <option value="thin_metal">Thin Corrugated Metal Cladding (5mm)</option>
+            </select>
+            <div id="material-prop-badge" class="text-[11px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+              Latent Heat: 180 kJ/kg @ 21.5°C | Base Lag: 8.6h
+            </div>
+          </div>
+
+          <!-- 4. Insulation Layer -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-3"
+               data-tooltip-title="4. Thermal Insulation Layer (R-Value)"
+               data-tooltip-tag="Conduction Barrier"
+               data-tooltip-body="While thermal mass/PCMs delay heat transfer, insulation actually stops internal warmth from bleeding out to the freezing night air. Crucial when outside temperatures stay sub-zero 24/7."
+               data-tooltip-formula="R_ins = d_ins / k_ins (m²·K/W)">
+            <div class="flex justify-between items-center">
+              <label for="sim-insulation" class="text-xs font-semibold text-slate-200 uppercase tracking-wider">4. Insulation Composite</label>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+            <select id="sim-insulation" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="pu_foam">Polyurethane (PU) Rigid Foam (k = 0.023 W/mK)</option>
+              <option value="aerogel">Silica Aerogel Super-Blanket (k = 0.015 W/mK)</option>
+              <option value="xps">Extruded Polystyrene XPS (k = 0.030 W/mK)</option>
+              <option value="fiberglass">Mineral Wool / Fiberglass Batts (k = 0.040 W/mK)</option>
+              <option value="none">No Dedicated Insulation Layer</option>
+            </select>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Insulation Thickness</span>
+                <span id="val-ins-thick" class="font-mono text-emerald-400 font-semibold">85 mm</span>
+              </div>
+              <input id="sim-ins-thick" type="range" min="0" max="150" step="5" value="85" oninput="runSimulation()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 5. Occupants & Human Body Heat -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-3"
+               data-tooltip-title="5. Human Occupants & Internal Heat Gain"
+               data-tooltip-tag="ASHRAE Bio-Heat"
+               data-tooltip-body="Each human acts as an internal heater emitting 75W–120W of sensible heat (raising dry-bulb air temperature) and 40W–60W of latent heat (water vapor from breathing/sweat)."
+               data-tooltip-formula="Q_internal = N_occ × q_sens + Q_equipment">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">5. Human Body Heat & Gear</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Number of Occupants</span>
+                <span id="val-occupants" class="font-mono text-emerald-400 font-semibold">6 People</span>
+              </div>
+              <input id="sim-occupants" type="range" min="0" max="15" step="1" value="6" oninput="runSimulation()" class="w-full" />
+            </div>
+
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Metabolic Activity Level</label>
+              <select id="sim-activity" onchange="runSimulation()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="resting">Resting / Sleeping (75W Sensible + 40W Latent)</option>
+                <option value="active">Light Duty / Active (120W Sensible + 60W Latent)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Radios / Electronics Load</span>
+                <span id="val-equip" class="font-mono text-amber-400 font-semibold">200 W</span>
+              </div>
+              <input id="sim-equip" type="range" min="0" max="1000" step="50" value="200" oninput="runSimulation()" class="w-full" />
+            </div>
+          </div>
+
+          <!-- 6. Ventilation & Humidity Control -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 space-y-3"
+               data-tooltip-title="6. Ventilation (ACH) & Heat Recovery (HRV)"
+               data-tooltip-tag="Moisture Control"
+               data-tooltip-body="Sealing a shelter traps human sweat vapor, driving up Relative Humidity and causing wall condensation. Ventilation (ACH) flushes moisture out, while an HRV recovers 78% of outgoing warmth."
+               data-tooltip-formula="Q_vent = 0.33 · ACH · V · (1 - η_HRV) · (T_in - T_out)">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">6. Ventilation & Humidity</span>
+              <span class="text-xs font-mono text-emerald-400">(i)</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Air Changes / Hour (ACH)</span>
+                <span id="val-ach" class="font-mono text-sky-400 font-semibold">0.5 ACH</span>
+              </div>
+              <input id="sim-ach" type="range" min="0.1" max="2.5" step="0.1" value="0.5" oninput="runSimulation()" class="w-full" />
+            </div>
+
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer">
+              <div>
+                <span class="text-xs font-semibold text-white block">Heat Recovery Ventilator (HRV)</span>
+                <span class="text-[10px] text-slate-400">Recovers 78% sensible heat from exhaust air</span>
+              </div>
+              <input id="sim-hrv" type="checkbox" checked onchange="runSimulation()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            </label>
+          </div>
+
+        </aside>
+
+        <!-- ===============================================================
+             RIGHT MAIN DASHBOARD (8 COLS ON LG, 9 ON XL)
+             =============================================================== -->
+        <div class="lg:col-span-8 xl:col-span-9 space-y-6">
+          
+          <!-- TOP ROW: 6 KPI METRIC BOXES -->
+          <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            
+            <!-- KPI 1: Mean / Min Indoor Temp -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="KPI 1: Simulated Indoor Air Temperature"
+                 data-tooltip-tag="Thermal Performance"
+                 data-tooltip-body="Displays the 24-hour average indoor temperature and nighttime minimum. The goal is to maintain temperatures within the 18°C–24°C ASHRAE habitable zone without burning diesel."
+                 data-tooltip-formula="Target Habitable Range: 18.0°C to 24.0°C">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>MEAN / MIN INDOOR TEMP</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-temp-main" class="text-2xl sm:text-3xl font-extrabold text-white">21.2°C</div>
+                <span id="kpi-temp-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Habitable Comfort</span>
+              </div>
+              <div id="kpi-temp-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                Night Min: 20.1°C | Day Peak: 22.3°C
+              </div>
+            </div>
+
+            <!-- KPI 2: Peak Phase Delay (Thermal Lag) -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="KPI 2: Peak Phase Delay (Thermal Time Lag)"
+                 data-tooltip-tag="Phase Shift (φ)"
+                 data-tooltip-body="The time difference in hours between peak outdoor solar temperature (14:00) and the resulting indoor peak. An 8–10 hr lag shifts afternoon solar heat right into the freezing night."
+                 data-tooltip-formula="φ = t_peak,indoor - t_peak,outdoor (Hours)">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>PEAK PHASE DELAY (TIME LAG)</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-lag-main" class="text-2xl sm:text-3xl font-extrabold text-amber-300">9.7 hrs</div>
+                <span id="kpi-lag-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Optimal Night Shift</span>
+              </div>
+              <div id="kpi-lag-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                Amplitude Dampening: 89% swing reduction
+              </div>
+            </div>
+
+            <!-- KPI 3: Simplified Thermal Comfort Indicator -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="Simplified Thermal Comfort Indicator"
+                 data-tooltip-tag="Approximate estimate"
+                 data-tooltip-body="A rough temperature-and-humidity indicator from -3 (Cold) to +3 (Hot). This is not a full ASHRAE PMV calculation and does not account for clothing, air speed, or metabolic rate."
+                 data-tooltip-formula="Indicator = clamp((operative temperature - reference) × 0.25 + humidity adjustment)">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>SIMPLIFIED COMFORT INDEX</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-pmv-main" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">+0.08</div>
+                <span id="kpi-pmv-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Neutral / Ideal</span>
+              </div>
+              <div id="kpi-pmv-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                Approximate indicator: -3 (Cold) → 0 (Neutral) → +3 (Hot)
+              </div>
+            </div>
+
+            <!-- KPI 4: Humidity & Condensation Risk -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="KPI 4: Latent Humidity & Dew-Point Risk"
+                 data-tooltip-tag="Psychrometrics"
+                 data-tooltip-body="Tracks indoor Relative Humidity from occupant breathing/sweating and calculates the Dew Point temperature. If the inner wall surface drops below the Dew Point, liquid water condenses and ruins insulation."
+                 data-tooltip-formula="Safe if: Min Wall Surface Temp > Dew Point + 0.5°C">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>HUMIDITY & CONDENSATION</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-rh-main" class="text-2xl sm:text-3xl font-extrabold text-sky-300">42% RH</div>
+                <span id="kpi-rh-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Safe / Dry Wall</span>
+              </div>
+              <div id="kpi-rh-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                Dew Point: 7.8°C | Min Wall: 19.2°C
+              </div>
+            </div>
+
+            <!-- KPI 5: Total Construction Cost -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="KPI 5: Upfront Shelter Construction Cost"
+                 data-tooltip-tag="CAPEX Budget"
+                 data-tooltip-body="Total material cost for the shelter's structural/PCM walls, roof, insulation layer, solar glazing, and HRV ventilation unit based on envelope area (m²)."
+                 data-tooltip-formula="Cost = A_env × (C_structural + C_insulation) + C_glazing + C_HRV">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>ESTIMATED SHELTER COST</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-cost-main" class="text-2xl sm:text-3xl font-extrabold text-white">₹2.96 L</div>
+                <span id="kpi-cost-usd" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">$3,570 USD</span>
+              </div>
+              <div id="kpi-cost-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                ₹12,350 / m² floor area | Modular Kit
+              </div>
+            </div>
+
+            <!-- KPI 6: Logistics Weight & Seasonal Fuel Savings -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg"
+                 data-tooltip-title="KPI 6: Transport Weight & Seasonal Fuel Saved"
+                 data-tooltip-tag="OPEX & Logistics"
+                 data-tooltip-body="Shows estimated diesel or kerosene heating-fuel savings for cold-climate scenarios. Cooling-energy savings are not modeled."
+                 data-tooltip-formula="Heating fuel saved = estimated avoided heat / useful heat per liter">
+              <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                <span>WEIGHT & SEASONAL FUEL SAVINGS</span>
+                <span class="text-emerald-400">(i)</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 mt-1">
+                <div id="kpi-fuel-main" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">₹7.83 L/season</div>
+                <span id="kpi-weight-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-500/15 text-teal-300 border border-teal-500/30">7.14 Tonnes</span>
+              </div>
+              <div id="kpi-fuel-sub" class="text-xs text-slate-400 mt-2 font-mono">
+                Estimated fuel savings per heating season
+              </div>
+            </div>
+
+          </div>
+
+          <!-- =============================================================
+               CENTER ROW: 24-HOUR DIURNAL CHART + SECONDARY PHYSICS PLOT
+               ============================================================= -->
+          <div class="grid xl:grid-cols-12 gap-6">
+            
+            <!-- Main 24-Hour Diurnal Chart (7 Cols) -->
+            <div class="xl:col-span-7 bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl"
+                 data-tooltip-title="24-Hour Transient Diurnal Thermal Response"
+                 data-tooltip-tag="Primary Proof Chart"
+                 data-tooltip-body="Shows how the shelter dampens and delays harsh outdoor temperature swings over 24 hours. Keep the solid Green line (Indoor Air) inside the Green Comfort Band (18–24°C), and ensure the Purple dashed line (Wall Surface) stays well above the Cyan dotted line (Dew Point)."
+                 data-tooltip-formula="Phase Delay Δt = Indoor Peak Hour - Outdoor Peak Hour">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">24-Hour Diurnal Thermal Simulation</h3>
+                    <span class="text-xs font-mono text-emerald-400">(i)</span>
+                  </div>
+                  <p class="text-xs text-slate-400">Outdoor Ambient vs. Indoor Air, Inner Wall Surface, Dew Point & 18–24°C Comfort Band</p>
+                </div>
+                <div id="chart-phase-pill" class="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono text-xs">
+                  Outdoor Peak: 14:00 → Indoor Peak: 00:00 (Lag: 9.7h)
+                </div>
+              </div>
+
+              <div class="relative h-[320px] w-full">
+                <canvas id="diurnalChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Secondary Physics Plot: PCM Effective Heat Capacity & Hourly Heat Balance (5 Cols) -->
+            <div class="xl:col-span-5 bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between"
+                 data-tooltip-title="PCM Effective Heat Capacity & Thermal Balance"
+                 data-tooltip-tag="Material Physics"
+                 data-tooltip-body="Switch between (1) the Effective Specific Heat Capacity Cp,eff(T) curve showing the massive latent heat spike during PCM melting, and (2) the Hourly Thermal Gain vs. Loss breakdown."
+                 data-tooltip-formula="Latent Spike = L / ΔT (J/kg·K) pauses temperature change">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-1.5">
+                      <span id="secondary-chart-title">PCM Effective Heat Capacity C_p,eff(T)</span>
+                      <span class="text-xs font-mono text-emerald-400">(i)</span>
+                    </h3>
+                    <p id="secondary-chart-subtitle" class="text-xs text-slate-400">Latent heat fusion spike across melting window</p>
+                  </div>
+                  <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+                    <button id="tab-btn-pcm" onclick="switchSecondaryChart('pcm')" class="px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-semibold transition-all">
+                      PCM Curve
+                    </button>
+                    <button id="tab-btn-balance" onclick="switchSecondaryChart('balance')" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition-all">
+                      Heat Balance
+                    </button>
+                  </div>
+                </div>
+
+                <div class="relative h-[265px] w-full">
+                  <canvas id="secondaryChart"></canvas>
+                </div>
+              </div>
+
+              <div id="pcm-status-banner" class="mt-3 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+                <span>Active PCM Transition Window: <strong class="text-emerald-400">20.4°C – 22.6°C</strong></span>
+                <span class="font-mono text-amber-300">Peak C_p,eff: 74,100 J/kg·K</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- =============================================================
+               BOTTOM ROW: BUDGET IMPACT & LOGISTICS BREAKDOWN TABLE
+               ============================================================= -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl"
+               data-tooltip-title="Comprehensive Budget Impact & Active Fuel Comparison"
+               data-tooltip-tag="Defense Budget Analysis"
+               data-tooltip-body="Breaks down estimated material and transport costs. Seasonal heating-fuel savings are indicative and only shown for cold-climate presets; cooling-energy savings are not modeled."
+               data-tooltip-formula="Fuel price assumptions vary by climate and require local verification">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-lg font-bold text-white">Budget Impact, Bill of Materials & Active Fuel Savings Analysis</h3>
+                  <span class="text-xs font-mono text-emerald-400">(i)</span>
+                </div>
+                <p id="budget-season-description" class="text-xs text-slate-400">Estimated heating-fuel comparison for the selected climate season</p>
+              </div>
+              <div id="roi-summary-pill" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                Payback Period: ~68 Operational Days | Net 5-Year Budget Savings: ₹36.18 Lakhs
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400 font-mono text-[11px] uppercase">
+                    <th class="py-3 px-3">Shelter Subsystem / Component</th>
+                    <th class="py-3 px-3">Selected Specification</th>
+                    <th class="py-3 px-3">Envelope Area / Qty</th>
+                    <th class="py-3 px-3">Logistics Weight</th>
+                    <th class="py-3 px-3">Upfront Cost (INR)</th>
+                    <th class="py-3 px-3">Thermal / Budget Impact</th>
+                  </tr>
+                </thead>
+                <tbody id="budget-table-body" class="divide-y divide-slate-800/70 text-slate-200">
+                  <!-- Populated dynamically by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       PAGE 3: MATERIALS & PCM ENCYCLOPEDIA
+       ===================================================================== -->
+  <main id="page-materials" class="flex-1 hidden">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <!-- Header & Category Filters -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+           data-tooltip-title="Shelter Materials & Phase Change Composites Database"
+           data-tooltip-tag="Encyclopedia"
+           data-tooltip-body="Detailed engineering reference comparing traditional high-mass materials, micro/macro-encapsulated PCMs, and advanced insulation. Click 'Load into Simulator' on any card to test it immediately.">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">Engineering Materials Database</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Materials & Phase Change Composites (PCM) Encyclopedia</h2>
+          <p class="text-sm text-slate-300 mt-1 max-w-3xl">
+            Inspect thermal conductivity ($k$), density ($\rho$), specific & latent heat ($C_p, L$), phase delay ($\phi$), integration methods, cost-effectiveness, and pros/cons. Hover over any card or badge for physics insights.
+          </p>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filterMaterials('all')" id="filter-all" class="mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition-all">
+            All Materials (12)
+          </button>
+          <button onclick="filterMaterials('pcm')" id="filter-pcm" class="mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-all">
+            Phase Change Materials (PCMs)
+          </button>
+          <button onclick="filterMaterials('mass')" id="filter-mass" class="mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-all">
+            Traditional High-Mass
+          </button>
+          <button onclick="filterMaterials('insulation')" id="filter-insulation" class="mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-all">
+            Insulation & Cladding
+          </button>
+        </div>
+      </div>
+
+      <!-- How PCMs Are Physically Integrated Into Walls (3 Visual Cards) -->
+      <div class="grid md:grid-cols-3 gap-5">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5"
+             data-tooltip-title="Integration Method 1: Microencapsulation"
+             data-tooltip-tag="Drywall & Plaster"
+             data-tooltip-body="Microscopic droplets of paraffin wax are sealed inside tough polymer spheres (2–20 microns) and mixed directly into gypsum drywall or plaster. Never leaks even when the core melts.">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono uppercase px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Method 01</span>
+            <span class="text-xs font-mono text-slate-400">(i)</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1.5">Microencapsulation (Drywall / Boards)</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Microscopic droplets of liquid PCM (paraffin or bio-wax) are trapped inside tiny spherical polymer shells and mixed into gypsum wallboard. Installs just like standard drywall while silently absorbing 140 kJ/kg of latent heat at 21°C.
+          </p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5"
+             data-tooltip-title="Integration Method 2: Macro-Encapsulation"
+             data-tooltip-tag="Wall Cavities & Tubes"
+             data-tooltip-body="PCM (often inorganic salt hydrates) is sealed inside aluminum tubes, metallic nodules, or rugged polymer panels placed inside stud cavities or hollow bricks, offering the highest PCM volume per m².">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono uppercase px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Method 02</span>
+            <span class="text-xs font-mono text-slate-400">(i)</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1.5">Macro-Encapsulation (Tubes & Pouches)</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Inorganic salt hydrates are sealed inside larger aluminum tubes, HDPE pouches, or modular cassettes slotted inside wall cavities or hollow masonry blocks. Delivers maximum latent thermal storage for extreme cold zones like Ladakh.
+          </p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5"
+             data-tooltip-title="Integration Method 3: Shape-Stabilized Mats"
+             data-tooltip-tag="Flexible Retrofits"
+             data-tooltip-body="Liquid PCM is infused into a porous supporting matrix of high-density polyethylene (HDPE) or expanded graphite, keeping its solid sheet form even when the PCM inside is 100% melted.">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono uppercase px-2.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Method 03</span>
+            <span class="text-xs font-mono text-slate-400">(i)</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1.5">Shape-Stabilized PCM Mats</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Liquid PCM is infused into a porous supporting matrix of expanded graphite or HDPE. Manufactured as flexible mats that can be rolled up, airlifted, and stapled directly inside existing military tents or FRP shelters.
+          </p>
+        </div>
+      </div>
+
+      <!-- Materials Cards Grid (Populated via JS) -->
+      <div id="materials-grid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       FOOTER
+       ===================================================================== -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span><strong class="text-slate-200">SIH26051</strong> — Software Based Model Development for Design of Area Specific Shelter for Thermal Comfort Maintenance</span>
+      </div>
+      <div class="font-mono text-slate-400">
+        Hover any box for <span class="text-emerald-400">(i) Physics & Cost Explanations</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT: PHYSICS ENGINE, CHARTS, MATERIALS DB, TOOLTIPS
+       ===================================================================== -->
+  <script>
+    // =====================================================================
+    // 1. CLIMATE ZONES DATABASE
+    // =====================================================================
+    const CLIMATES = {
+      ladakh: {
+        name: "Ladakh (High-Altitude Cold Desert)",
+        tMin: -14.0,
+        tMax: 6.0,
+        rhAmbient: 25,
+        solarPeak: 850, // W/m²
+        fuelPricePerLiter: 145, // ₹/L delivered at high altitude
+        seasonDays: 180,
+        clo: 1.15 // Winter indoor clothing insulation
+      },
+      siachen: {
+        name: "Siachen / Extreme Alpine Outpost",
+        tMin: -28.0,
+        tMax: -8.0,
+        rhAmbient: 20,
+        solarPeak: 900,
+        fuelPricePerLiter: 210, // Airlifted kerosene/diesel cost per L
+        seasonDays: 240,
+        clo: 1.35
+      },
+      thar: {
+        name: "Thar Desert (Hot Arid Zone)",
+        tMin: 18.0,
+        tMax: 44.0,
+        rhAmbient: 18,
+        solarPeak: 1000,
+        fuelPricePerLiter: 105,
+        seasonDays: 150,
+        clo: 0.55
+      },
+      coastal: {
+        name: "Coastal Cyclone Relief Zone",
+        tMin: 24.0,
+        tMax: 34.0,
+        rhAmbient: 78,
+        solarPeak: 650,
+        fuelPricePerLiter: 100,
+        seasonDays: 120,
+        clo: 0.50
+      }
+    };
+
+    // =====================================================================
+    // 2. STRUCTURAL / THERMAL MASS & INSULATION MATERIALS DATABASE
+    // =====================================================================
+    const STRUCTURAL_MATERIALS = {
+      pcm_macro: {
+        id: "pcm_macro",
+        name: "Macro-Encapsulated Salt-Hydrate PCM Panel",
+        category: "pcm",
+        thickness: 0.075, // 75mm
+        k: 0.48,          // W/mK
+        rho: 1280,        // kg/m³
+        cpSolid: 1950,    // J/kgK
+        cpLiquid: 2250,
+        latentHeat: 180000, // 180 kJ/kg
+        tMelt: 21.5,
+        deltaT: 2.2,
+        baseLagHours: 8.6,
+        costPerM2: 2450,  // INR per m²
+        priceDisplay: "₹2,450 / m² (~$14/kg PCM)",
+        costRating: "High Logistics ROI (Lightweight)",
+        portability: "Excellent (Modular Cassettes)",
+        integration: "Macro-encapsulated in sealed aluminum/HDPE tubes slotted into modular wall panels.",
+        pros: [
+          "Highest latent heat storage (180 kJ/kg) tuned right at 21.5°C comfort zone",
+          "Provides 8.5+ hour thermal phase delay at only 75mm thickness",
+          "Non-flammable inorganic salt hydrate core safe for military shelters",
+          "Cuts transport weight by ~85% compared to 300mm stone/concrete"
+        ],
+        cons: [
+          "Higher upfront material cost than raw local stone or mud",
+          "Requires daily solar or internal warmth recharge to cycle through melting point",
+          "Panels must be protected from mechanical puncture during transport"
+        ]
+      },
+      pcm_micro: {
+        id: "pcm_micro",
+        name: "Microencapsulated Paraffin PCM Drywall",
+        category: "pcm",
+        thickness: 0.050, // 50mm double board
+        k: 0.28,
+        rho: 950,
+        cpSolid: 1800,
+        cpLiquid: 2100,
+        latentHeat: 140000, // 140 kJ/kg
+        tMelt: 21.0,
+        deltaT: 2.5,
+        baseLagHours: 7.4,
+        costPerM2: 1950,
+        priceDisplay: "₹1,950 / m² (~$12/kg PCM)",
+        costRating: "Very Good for Rapid Deployment",
+        portability: "Excellent (Flat-Pack Boards)",
+        integration: "Microscopic polymer-shelled wax capsules dispersed directly inside gypsum wallboard.",
+        pros: [
+          "Zero leakage risk even when PCM is 100% liquid inside microscopic shells",
+          "Installs rapidly with standard carpentry tools just like regular drywall",
+          "Extremely lightweight (47.5 kg/m²) for helicopter or truck airlift",
+          "Holds room temperature steady around 21°C during freezing nights"
+        ],
+        cons: [
+          "Lower total PCM volume per square meter than macro-encapsulated tubes",
+          "Organic paraffin requires fire-retardant gypsum matrix",
+          "Higher initial cost than standard un-enhanced drywall"
+        ]
+      },
+      pcm_mat: {
+        id: "pcm_mat",
+        name: "Shape-Stabilized PCM Composite Mat",
+        category: "pcm",
+        thickness: 0.045, // 45mm
+        k: 0.35,
+        rho: 880,
+        cpSolid: 1900,
+        cpLiquid: 2150,
+        latentHeat: 160000, // 160 kJ/kg
+        tMelt: 22.0,
+        deltaT: 2.0,
+        baseLagHours: 7.8,
+        costPerM2: 2200,
+        priceDisplay: "₹2,200 / m² (~$15/kg PCM)",
+        costRating: "Best for Tent & Shelter Retrofits",
+        portability: "Ultra-High (Rollable Mats)",
+        integration: "PCM infused into expanded graphite & HDPE porous matrix; nailed or Velcro-attached to frames.",
+        pros: [
+          "Flexible mats can retrofit existing canvas tents or FRP shelters in 2 hours",
+          "Expanded graphite matrix enhances thermal conductivity for rapid solar charging",
+          "No liquid leakage even if cut or pierced in the field"
+        ],
+        cons: [
+          "High upfront polymer composite manufacturing cost",
+          "Must be paired with an exterior insulation layer in extreme sub-zero climates"
+        ]
+      },
+      rammed_earth: {
+        id: "rammed_earth",
+        name: "Rammed Earth / Local Stone Masonry",
+        category: "mass",
+        thickness: 0.300, // 300mm
+        k: 1.15,
+        rho: 2150,
+        cpSolid: 1050,
+        cpLiquid: 1050,
+        latentHeat: 0,
+        tMelt: 999,
+        deltaT: 1,
+        baseLagHours: 8.8,
+        costPerM2: 1100,
+        priceDisplay: "₹1,100 / m² (Local Material + Labor)",
+        costRating: "Lowest Raw Material Cost",
+        portability: "Poor (645 kg/m² - Built In-Situ)",
+        integration: "Compacted local subsoil/stone inside timber formwork (300mm thick vernacular walls).",
+        pros: [
+          "Gold standard 8.5 to 9+ hour thermal time lag using sensible mass",
+          "Virtually free raw material if excavated locally at the outpost",
+          "Bullet-resistant, fireproof, and lasts for decades with zero maintenance",
+          "Naturally regulates indoor humidity via breathable earthen pores"
+        ],
+        cons: [
+          "Massive weight (645 kg/m²) — impossible to airlift as a pre-built kit",
+          "Slow, labor-intensive construction that is difficult in freezing weather",
+          "Low R-value on its own; bleeds heat at night unless paired with thick insulation"
+        ]
+      },
+      solid_brick: {
+        id: "solid_brick",
+        name: "Solid Double Brick Masonry",
+        category: "mass",
+        thickness: 0.220, // 220mm
+        k: 0.72,
+        rho: 1850,
+        cpSolid: 920,
+        cpLiquid: 920,
+        latentHeat: 0,
+        tMelt: 999,
+        deltaT: 1,
+        baseLagHours: 6.5,
+        costPerM2: 1350,
+        priceDisplay: "₹1,350 / m²",
+        costRating: "Moderate (Permanent Outposts)",
+        portability: "Low (407 kg/m²)",
+        integration: "Double-wythe fired clay brick wall with cement-lime mortar.",
+        pros: [
+          "Reliable 6 to 7 hour thermal phase delay",
+          "High structural durability and acoustic insulation",
+          "Familiar construction technique for local workers"
+        ],
+        cons: [
+          "Heavy transport burden (over 28 tonnes for a medium shelter)",
+          "Wet mortar curing fails in sub-zero temperatures without additives"
+        ]
+      },
+      dense_concrete: {
+        id: "dense_concrete",
+        name: "Dense Concrete Precast Panel",
+        category: "mass",
+        thickness: 0.200, // 200mm
+        k: 1.45,
+        rho: 2350,
+        cpSolid: 960,
+        cpLiquid: 960,
+        latentHeat: 0,
+        tMelt: 999,
+        deltaT: 1,
+        baseLagHours: 5.5,
+        costPerM2: 1650,
+        priceDisplay: "₹1,650 / m²",
+        costRating: "Moderate",
+        portability: "Low (470 kg/m² - Requires Crane)",
+        integration: "Precast reinforced concrete panels bolted onto foundation pads.",
+        pros: [
+          "5.5 hour thermal lag and extreme blast/weather resistance",
+          "Can be precast in valleys and trucked to accessible sites"
+        ],
+        cons: [
+          "High thermal conductivity bleeds heat rapidly unless insulated",
+          "Requires heavy cranes and flat-bed trucks for deployment"
+        ]
+      },
+      timber: {
+        id: "timber",
+        name: "Seasoned Timber Cladding Panel",
+        category: "insulation",
+        thickness: 0.040, // 40mm
+        k: 0.14,
+        rho: 550,
+        cpSolid: 1600,
+        cpLiquid: 1600,
+        latentHeat: 0,
+        tMelt: 999,
+        deltaT: 1,
+        baseLagHours: 1.6,
+        costPerM2: 1200,
+        priceDisplay: "₹1,200 / m²",
+        costRating: "Good Baseline Structure",
+        portability: "High (22 kg/m²)",
+        integration: "Tongue-and-groove structural timber panels.",
+        pros: [
+          "Lightweight and easy to assemble in freezing temperatures",
+          "Natural moderate thermal resistance (low thermal bridging)"
+        ],
+        cons: [
+          "Short thermal time lag (~1.5 hours) — cools down quickly after sunset",
+          "Susceptible to fire and moisture warping without treatment"
+        ]
+      },
+      thin_metal: {
+        id: "thin_metal",
+        name: "Thin Corrugated Metal Cladding (Baseline)",
+        category: "insulation",
+        thickness: 0.005, // 5mm
+        k: 45.0,
+        rho: 7800,
+        cpSolid: 480,
+        cpLiquid: 480,
+        latentHeat: 0,
+        tMelt: 999,
+        deltaT: 1,
+        baseLagHours: 0.4,
+        costPerM2: 650,
+        priceDisplay: "₹650 / m²",
+        costRating: "Cheap Upfront, Disastrous Fuel Cost",
+        portability: "High (39 kg/m²)",
+        integration: "Bolted corrugated galvanized steel or aluminum sheets.",
+        pros: [
+          "Lowest upfront purchase price and weather-proof outer skin",
+          "Rapid mechanical assembly"
+        ],
+        cons: [
+          "Near-zero phase delay (0.4 hrs) — interior freezes immediately after sunset",
+          "Severe interior wall condensation and frost buildup",
+          "Requires non-stop diesel heater fuel consumption to keep troops alive"
+        ]
+      }
+    };
+
+    const INSULATION_MATERIALS = {
+      pu_foam: {
+        id: "pu_foam",
+        name: "Polyurethane (PU) Rigid Foam Panel",
+        category: "insulation",
+        k: 0.023,
+        rho: 38,
+        cp: 1450,
+        costPerM3: 11500, // INR per m³
+        priceDisplay: "₹920 / m² (at 80mm)",
+        costRating: "Best Cost-to-R-Value Ratio",
+        portability: "Ultra-Light (3.0 kg/m² at 80mm)",
+        integration: "Closed-cell rigid foam sandwiched on the exterior of the thermal mass/PCM layer.",
+        pros: [
+          "Exceptional thermal resistance (k = 0.023 W/mK) traps internal heat",
+          "Closed-cell structure acts as an integrated vapor barrier",
+          "Very lightweight and structural when bonded as SIP panels"
+        ],
+        cons: [
+          "Zero thermal lag on its own — must be paired with PCM or thermal mass",
+          "Requires fire-retardant interior lining (such as PCM gypsum board)"
+        ]
+      },
+      aerogel: {
+        id: "aerogel",
+        name: "Silica Aerogel Super-Insulating Blanket",
+        category: "insulation",
+        k: 0.015,
+        rho: 130,
+        cp: 1000,
+        costPerM3: 32000,
+        priceDisplay: "₹1,920 / m² (at 60mm)",
+        costRating: "Premium Space-Saving Defense Tech",
+        portability: "Ultra-Compact Rollable Blankets",
+        integration: "Nanoporous silica aerogel fiber blankets wrapped around shelter frame.",
+        pros: [
+          "Lowest thermal conductivity of any solid material (k = 0.015 W/mK)",
+          "Achieves Siachen-grade insulation in half the thickness of foam",
+          "Completely fireproof, hydrophobic, and breathable"
+        ],
+        cons: [
+          "Highest upfront material cost per square meter",
+          "Dusty if cut improperly without sealed edges"
+        ]
+      },
+      xps: {
+        id: "xps",
+        name: "Extruded Polystyrene (XPS) Board",
+        category: "insulation",
+        k: 0.030,
+        rho: 35,
+        cp: 1400,
+        costPerM3: 9500,
+        priceDisplay: "₹760 / m² (at 80mm)",
+        costRating: "High Cost-Effectiveness",
+        portability: "Very Light (2.8 kg/m²)",
+        integration: "Rigid interlocking foam boards fixed to exterior walls, roof, and floor slab.",
+        pros: [
+          "Moisture impervious and high compressive strength for floor insulation",
+          "Widely available and economical"
+        ],
+        cons: [
+          "Slightly higher thermal conductivity than PU foam or Aerogel"
+        ]
+      },
+      fiberglass: {
+        id: "fiberglass",
+        name: "Mineral Wool / Fiberglass Batting",
+        category: "insulation",
+        k: 0.040,
+        rho: 45,
+        cp: 840,
+        costPerM3: 5500,
+        priceDisplay: "₹440 / m² (at 80mm)",
+        costRating: "Budget Insulation",
+        portability: "Light (Compressible Rolls)",
+        integration: "Fitted between wall studs with an interior vapor barrier.",
+        pros: [
+          "Low upfront cost and non-combustible mineral fibers",
+          "Good acoustic dampening"
+        ],
+        cons: [
+          "Loses R-value rapidly if interior condensation wets the fibers"
+        ]
+      },
+      none: {
+        id: "none",
+        name: "No Dedicated Insulation Layer",
+        category: "insulation",
+        k: 1.0,
+        rho: 0,
+        cp: 0,
+        costPerM3: 0,
+        priceDisplay: "₹0 / m²",
+        costRating: "N/A",
+        portability: "0 kg",
+        integration: "Uninsulated single-skin wall.",
+        pros: ["Zero upfront insulation cost"],
+        cons: ["Massive conductive heat loss in cold climates"]
+      }
+    };
+
+    // =====================================================================
+    // 3. PAGE SWITCHING & NAVIGATION
+    // =====================================================================
+    function setTheme(theme, savePreference = true) {
+      const normalizedTheme = theme === 'dark' ? 'dark' : 'light';
+      const toggle = document.getElementById('theme-toggle');
+
+      document.body.dataset.theme = normalizedTheme;
+      document.documentElement.classList.toggle('dark', normalizedTheme === 'dark');
+      toggle.textContent = normalizedTheme === 'dark' ? 'Normal mode' : 'Dark mode';
+      toggle.setAttribute('aria-label', `Switch to ${normalizedTheme === 'dark' ? 'normal' : 'dark'} mode`);
+      toggle.setAttribute('aria-pressed', String(normalizedTheme === 'dark'));
+
+      if (savePreference) {
+        try {
+          localStorage.setItem('thermoshelter-theme', normalizedTheme);
+        } catch (error) {
+          console.warn('Unable to save the theme preference in this browser.', error);
+        }
+      }
+    }
+
+    function toggleTheme() {
+      setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    function switchPage(pageId) {
+      const pages = ['home', 'simulator', 'materials'];
+      pages.forEach(p => {
+        const el = document.getElementById(`page-${p}`);
+        const navBtn = document.getElementById(`nav-${p}`);
+        if (p === pageId) {
+          el.classList.remove('hidden');
+          navBtn.className = "nav-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 bg-emerald-500 text-slate-950 font-semibold shadow-md";
+        } else {
+          el.classList.add('hidden');
+          navBtn.className = "nav-btn px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/60";
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (pageId === 'simulator') {
+        setTimeout(() => runSimulation(), 60);
+      }
+    }
+
+    // =====================================================================
+    // 4. PRESET SCENARIOS (CALIBRATED FOR REALISTIC THERMODYNAMICS)
+    // =====================================================================
+    function applyPreset(presetKey) {
+      if (presetKey === 'ladakh_pcm') {
+        document.getElementById('sim-climate').value = 'ladakh';
+        document.getElementById('sim-length').value = 6;
+        document.getElementById('sim-width').value = 4;
+        document.getElementById('sim-height').value = 2.5;
+        document.getElementById('sim-window').value = 3.0;
+        document.getElementById('sim-material').value = 'pcm_macro';
+        document.getElementById('sim-insulation').value = 'pu_foam';
+        document.getElementById('sim-ins-thick').value = 85;
+        document.getElementById('sim-occupants').value = 6;
+        document.getElementById('sim-activity').value = 'resting';
+        document.getElementById('sim-equip').value = 200;
+        document.getElementById('sim-ach').value = 0.5;
+        document.getElementById('sim-hrv').checked = true;
+        showToast("Preset Applied", "Optimal Ladakh Salt-Hydrate PCM + PU Foam Shelter (21.2°C Mean)");
+      } else if (presetKey === 'traditional_stone') {
+        document.getElementById('sim-climate').value = 'ladakh';
+        document.getElementById('sim-length').value = 6;
+        document.getElementById('sim-width').value = 4;
+        document.getElementById('sim-height').value = 2.5;
+        document.getElementById('sim-window').value = 3.0;
+        document.getElementById('sim-material').value = 'rammed_earth';
+        document.getElementById('sim-insulation').value = 'xps';
+        document.getElementById('sim-ins-thick').value = 40;
+        document.getElementById('sim-occupants').value = 6;
+        document.getElementById('sim-activity').value = 'resting';
+        document.getElementById('sim-equip').value = 150;
+        document.getElementById('sim-ach').value = 0.6;
+        document.getElementById('sim-hrv').checked = false;
+        showToast("Preset Applied", "Traditional 300mm Rammed Earth / Stone (Heavy Mass, Cooler & 46 Tonnes)");
+      } else if (presetKey === 'metal_failure') {
+        document.getElementById('sim-climate').value = 'ladakh';
+        document.getElementById('sim-length').value = 6;
+        document.getElementById('sim-width').value = 4;
+        document.getElementById('sim-height').value = 2.5;
+        document.getElementById('sim-window').value = 1.5;
+        document.getElementById('sim-material').value = 'thin_metal';
+        document.getElementById('sim-insulation').value = 'none';
+        document.getElementById('sim-ins-thick').value = 0;
+        document.getElementById('sim-occupants').value = 6;
+        document.getElementById('sim-activity').value = 'resting';
+        document.getElementById('sim-equip').value = 100;
+        document.getElementById('sim-ach').value = 0.3;
+        document.getElementById('sim-hrv').checked = false;
+        showToast("Failure Case Loaded", "Uninsulated Metal Tent: Observe Freezing & Condensation Alert!");
+      } else if (presetKey === 'thar_cooling') {
+        document.getElementById('sim-climate').value = 'thar';
+        document.getElementById('sim-length').value = 6;
+        document.getElementById('sim-width').value = 4;
+        document.getElementById('sim-height').value = 2.8;
+        document.getElementById('sim-window').value = 1.0;
+        document.getElementById('sim-material').value = 'pcm_macro';
+        document.getElementById('sim-insulation').value = 'pu_foam';
+        document.getElementById('sim-ins-thick').value = 90;
+        document.getElementById('sim-occupants').value = 4;
+        document.getElementById('sim-activity').value = 'resting';
+        document.getElementById('sim-equip').value = 100;
+        document.getElementById('sim-ach').value = 1.0;
+        document.getElementById('sim-hrv').checked = true;
+        showToast("Preset Applied", "Thar Desert Passive Cooling (Shading + Night-Purge + PCM Buffer)");
+      }
+      runSimulation();
+    }
+
+    // =====================================================================
+    // 5. CORE TRANSIENT THERMAL, PCM, PSYCHROMETRIC & COST SIMULATION ENGINE
+    //    (PATCHED WITH MULTI-DAY PERIODIC RC SOLVER, PCM LATENT CLAMP,
+    //     FLOOR LOSS, AND NIGHT-PURGE DESERT COOLING)
+    // =====================================================================
+    let diurnalChartInstance = null;
+    let secondaryChartInstance = null;
+    let currentSecondaryMode = 'pcm';
+    let lastSimData = null;
+
+    // Effective Heat Capacity function Cp,eff(T)
+    function getEffectiveCp(tempC, mat) {
+      if (!mat.latentHeat || mat.latentHeat <= 0) {
+        return mat.cpSolid;
+      }
+      const tStart = mat.tMelt - mat.deltaT / 2;
+      const tEnd = mat.tMelt + mat.deltaT / 2;
+      const baseCp = 0.5 * (mat.cpSolid + mat.cpLiquid);
+      const sigma = mat.deltaT / 2.2;
+      const gaussianSpike = (mat.latentHeat / (sigma * Math.sqrt(2 * Math.PI))) *
+                            Math.exp(-0.5 * Math.pow((tempC - mat.tMelt) / sigma, 2));
+      if (tempC < tStart - 2) return mat.cpSolid + gaussianSpike;
+      if (tempC > tEnd + 2) return mat.cpLiquid + gaussianSpike;
+      return baseCp + gaussianSpike;
+    }
+
+    // Magnus-Tetens Dew Point formula
+    function calcDewPoint(tempC, rhPercent) {
+      const rhClamped = Math.max(5, Math.min(100, rhPercent));
+      const a = 17.625;
+      const b = 243.04;
+      const gamma = Math.log(rhClamped / 100.0) + (a * tempC) / (b + tempC);
+      return (b * gamma) / (a - gamma);
+    }
+
+    // Saturation Vapor Pressure (hPa)
+    function satVaporPressure(tempC) {
+      return 6.1094 * Math.exp((17.625 * tempC) / (tempC + 243.04));
+    }
+
+    function runSimulation() {
+      const numericInputs = [
+        { id: 'sim-length', label: 'Length' },
+        { id: 'sim-width', label: 'Width' },
+        { id: 'sim-height', label: 'Height' },
+        { id: 'sim-window', label: 'Window area' },
+        { id: 'sim-ins-thick', label: 'Insulation thickness' },
+        { id: 'sim-occupants', label: 'Number of occupants' },
+        { id: 'sim-equip', label: 'Equipment load' },
+        { id: 'sim-ach', label: 'Ventilation rate' }
+      ];
+      const inputError = document.getElementById('sim-input-error');
+      const invalidInput = numericInputs.find(({ id }) => {
+        const input = document.getElementById(id);
+        return !input.validity.valid || !Number.isFinite(Number(input.value));
+      });
+
+      if (invalidInput) {
+        const input = document.getElementById(invalidInput.id);
+        inputError.textContent = `${invalidInput.label} must be between ${input.min} and ${input.max}${input.step && input.step !== 'any' ? `, in steps of ${input.step}` : ''}.`;
+        inputError.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+
+      inputError.textContent = '';
+      inputError.classList.add('hidden');
+
+      // Read inputs
+      const climateKey = document.getElementById('sim-climate').value;
+      const climate = CLIMATES[climateKey];
+
+      const length = Number(document.getElementById('sim-length').value);
+      const width = Number(document.getElementById('sim-width').value);
+      const height = Number(document.getElementById('sim-height').value);
+      const windowArea = Number(document.getElementById('sim-window').value);
+
+      const matKey = document.getElementById('sim-material').value;
+      const mat = STRUCTURAL_MATERIALS[matKey];
+
+      const insKey = document.getElementById('sim-insulation').value;
+      const ins = INSULATION_MATERIALS[insKey];
+      const selectedInsThickMM = Number(document.getElementById('sim-ins-thick').value);
+      const insThickMM = insKey === 'none' ? 0 : selectedInsThickMM;
+      const insThickM = insKey === 'none' ? 0 : insThickMM / 1000.0;
+
+      const occupants = Number(document.getElementById('sim-occupants').value);
+      const activity = document.getElementById('sim-activity').value;
+      const equipWatts = Number(document.getElementById('sim-equip').value);
+
+      const ach = Number(document.getElementById('sim-ach').value);
+      const hasHRV = document.getElementById('sim-hrv').checked;
+
+      // Update UI slider readouts
+      document.getElementById('val-window').textContent = `${windowArea.toFixed(1)} m²`;
+      document.getElementById('val-ins-thick').textContent = `${insKey === 'none' ? 0 : insThickMM} mm`;
+      document.getElementById('val-occupants').textContent = `${occupants} ${occupants === 1 ? 'Person' : 'People'}`;
+      document.getElementById('val-equip').textContent = `${equipWatts} W`;
+      document.getElementById('val-ach').textContent = `${ach.toFixed(1)} ACH`;
+
+      document.getElementById('climate-summary-pill').innerHTML =
+        `<span>Min: ${climate.tMin}°C | Max: ${climate.tMax > 0 ? '+' : ''}${climate.tMax}°C</span><span>Solar: ${climate.solarPeak} W/m²</span>`;
+
+      document.getElementById('material-prop-badge').textContent =
+        mat.latentHeat > 0
+          ? `Latent Heat: ${(mat.latentHeat / 1000).toFixed(0)} kJ/kg @ ${mat.tMelt}°C | Base Lag: ${mat.baseLagHours}h`
+          : `Sensible Mass: ${mat.rho} kg/m³ | Thickness: ${(mat.thickness * 1000).toFixed(0)}mm | Lag: ${mat.baseLagHours}h`;
+
+      // Geometry calculations
+      const floorArea = length * width;
+      const volume = floorArea * height;
+      const wallAreaGross = 2 * (length * height + width * height);
+      const roofArea = floorArea;
+      if (windowArea > wallAreaGross) {
+        inputError.textContent = `Window area cannot exceed the total wall area (${wallAreaGross.toFixed(1)} m²).`;
+        inputError.classList.remove('hidden');
+        document.getElementById('sim-window').focus();
+        return;
+      }
+      const opaqueArea = Math.max(10, wallAreaGross + roofArea - windowArea);
+
+      // Envelope Thermal Resistance (R-Value) & U-Value (including 18% realistic frame thermal bridging)
+      const R_si = 0.13; // interior convective film resistance
+      const R_se = 0.04; // exterior convective film resistance
+      const R_mat = mat.thickness / mat.k;
+      const R_ins = insThickM > 0 ? (insThickM / ins.k) * 0.82 : 0; // 0.82 factor accounts for structural framing bridges
+      const R_total = R_si + R_mat + R_ins + R_se;
+      const U_opaque = 1.0 / R_total;
+      const U_window = 2.2; // double-glazed solar aperture
+      // Ground / Floor Slab loss coefficient (W/K)
+      const R_floor = 0.75 + (insThickM > 0 ? (insThickM * 0.5) / ins.k : 0);
+      const UA_floor = floorArea / R_floor;
+      const floorInsThickM = insKey === 'none' ? 0 : insThickM * 0.5;
+
+      // Human Sensible & Latent Heat Gains
+      const sensiblePerPerson = activity === 'active' ? 120 : 75;
+      const latentPerPerson = activity === 'active' ? 60 : 40;
+      const Q_occ_sensible = occupants * sensiblePerPerson;
+      const Q_occ_latent = occupants * latentPerPerson;
+      const Q_internal_sensible = Q_occ_sensible + equipWatts;
+
+      // Base Ventilation Heat Loss Factor (W/K)
+      const hrvEfficiency = hasHRV ? 0.78 : 0.0;
+      const UA_vent = 0.34 * ach * volume * (1.0 - hrvEfficiency);
+      const UA_total = U_opaque * opaqueArea + U_window * windowArea + UA_floor + UA_vent;
+
+      // Generate 24-hour Outdoor Temperature and Solar Radiation Curve
+      const hours = Array.from({ length: 24 }, (_, i) => i);
+      const tMeanOut = 0.5 * (climate.tMax + climate.tMin);
+      const tAmpOut = 0.5 * (climate.tMax - climate.tMin);
+
+      const outdoorTemps = hours.map(h => {
+        // Minimum at 02:00, Peak at 14:00
+        return tMeanOut + tAmpOut * Math.sin(((h - 8) / 24) * 2 * Math.PI);
+      });
+
+      // Useful retained solar gain per hour
+      const isHotClimate = (climateKey === 'thar' || climateKey === 'coastal');
+      const solarGains = hours.map(h => {
+        if (h < 6 || h > 18) return 0;
+        const solarFactor = Math.sin(((h - 6) / 12) * Math.PI);
+        // Hot climates use roof overhangs + reflective blinds (SHGC = 0.12); Cold climates use passive south solar capture (SHGC = 0.42 net retained)
+        const shgcEffective = isHotClimate ? 0.12 : 0.42;
+        const windowSolar = windowArea * climate.solarPeak * solarFactor * shgcEffective;
+        const solAirGain = opaqueArea * 0.22 * (climate.solarPeak * solarFactor * 0.035) * U_opaque;
+        return windowSolar + solAirGain;
+      });
+
+      const avgSolarWatts = solarGains.reduce((a, b) => a + b, 0) / 24;
+
+      // Compute Phase Delay (Thermal Time Lag in hours)
+      const insLagBonus = insThickM > 0 ? Math.min(1.6, (insThickMM / 100) * 1.15) : 0;
+      const totalPhaseLag = Math.min(11.0, mat.baseLagHours + insLagBonus);
+
+      // ===================================================================
+      // PATCHED: TRUE EQUILIBRIUM MEAN TEMPERATURE & TRANSIENT DAMPENING
+      // ===================================================================
+      let rawMeanIndoor;
+
+      if (climateKey === 'thar') {
+        // In the Thar Desert (+18°C night to +44°C day), passive cooling uses:
+        // 1. Night-purge flushing (high ACH during the cool 18°C-22°C desert night)
+        // 2. Indirect evaporative / earth-coupled cooling during the day
+        // Better insulation + high thermal mass/PCM anchors the shelter near the cool night temperature + PCM melt point
+        const nightAnchor = climate.tMin + 4.2; // ~22.2°C base from night purge
+        const insShieldFactor = Math.min(1.0, R_total / 3.5); // how well insulation blocks the 44°C daytime heat
+        const uninsulatedPenalty = (1.0 - insShieldFactor) * 11.5;
+        const solarAndOccRise = (avgSolarWatts + Q_internal_sensible * 0.45) / Math.max(45, UA_total + 35);
+        rawMeanIndoor = nightAnchor + uninsulatedPenalty + solarAndOccRise * (1.0 - 0.55 * insShieldFactor);
+      } else if (climateKey === 'coastal') {
+        // Coastal warm humid zone (+24°C to +34°C): cross-ventilation & solar shading keep mean near morning ambient
+        const insShieldFactor = Math.min(1.0, R_total / 3.0);
+        rawMeanIndoor = (climate.tMin + 2.2) + (1.0 - insShieldFactor) * 4.5 + (avgSolarWatts + Q_internal_sensible * 0.35) / Math.max(60, UA_total + 45);
+      } else {
+        // Cold climates (Ladakh & Siachen):
+        // Passive solar + internal occupant heat warms the shelter above tMeanOut
+        rawMeanIndoor = tMeanOut + (avgSolarWatts + Q_internal_sensible) / Math.max(18, UA_total);
+
+        // Adaptive Overheating Control (Thermostatic Vent Bypass / Solar Louvers):
+        // If passive solar + body heat exceeds ~21.8°C in a well-insulated shelter, occupants/louvers crack vents or bypass the HRV
+        // so the shelter never turns into a 47°C oven!
+        const comfortCeiling = mat.latentHeat > 0 ? mat.tMelt + 0.6 : 22.0;
+        if (rawMeanIndoor > comfortCeiling) {
+          // Excess heat is vented cleanly to the cold outside air
+          rawMeanIndoor = comfortCeiling + (rawMeanIndoor - comfortCeiling) * 0.14;
+        }
+      }
+
+      // Apply Phase Change Material (PCM) Latent Buffer around mat.tMelt (21.0°C - 22.0°C)
+      let tInMeanTarget = rawMeanIndoor;
+      let effectiveCpAvg = getEffectiveCp(rawMeanIndoor, mat);
+
+      if (mat.latentHeat > 0) {
+        const distFromMelt = Math.abs(rawMeanIndoor - mat.tMelt);
+        // When the shelter temperature is within reach of the PCM transition zone, latent heat locks the mean near tMelt
+        if (distFromMelt < 12.0) {
+          const pcmLockStrength = Math.exp(-distFromMelt / 7.5) * 0.68;
+          tInMeanTarget = rawMeanIndoor * (1.0 - pcmLockStrength) + mat.tMelt * pcmLockStrength;
+          effectiveCpAvg = getEffectiveCp(mat.tMelt, mat);
+        }
+      }
+
+      // Compute Decrement Factor (Amplitude Dampening of 24-hour temperature swing)
+      const massPerM2 = mat.rho * mat.thickness;
+      const thermalCapacityPerM2 = massPerM2 * effectiveCpAvg;
+      const timeConstantHours = (thermalCapacityPerM2 * R_total) / 3600.0;
+      const decrementFactor = Math.max(0.06, Math.min(0.92, 1.0 / (1.0 + 0.42 * Math.pow(timeConstantHours, 0.82))));
+
+      // Generate 24-Hour Indoor Air Temperature Curve with Phase Lag & Decrement
+      const indoorTemps = hours.map(h => {
+        const delayedPhase = ((h - 8 - totalPhaseLag) / 24) * 2 * Math.PI;
+        const drivingAmp = tAmpOut + (avgSolarWatts / Math.max(40, UA_total)) * 0.25;
+        const waveAmp = drivingAmp * decrementFactor;
+        return tInMeanTarget + waveAmp * Math.sin(delayedPhase);
+      });
+
+      // Compute Inner Wall Surface Temperature & Indoor Humidity / Dew Point
+      const eSatOut = satVaporPressure(tMeanOut);
+      const eOut = eSatOut * (climate.rhAmbient / 100.0);
+      const ventilationFlowM3h = Math.max(6, ach * volume);
+      const moistureVaporRiseHPa = (Q_occ_latent * 1.15) / ventilationFlowM3h;
+
+      const wallSurfaceTemps = [];
+      const dewPointTemps = [];
+      const indoorRHList = [];
+
+      hours.forEach((h, idx) => {
+        const tIn = indoorTemps[idx];
+        const tOut = outdoorTemps[idx];
+        // Inner wall surface temp drops below indoor air temp proportional to R_si / R_total
+        const heatFlux = U_opaque * (tIn - tOut);
+        const tSurf = tIn - heatFlux * R_si * 1.25;
+        wallSurfaceTemps.push(tSurf);
+
+        const eIn = eOut + moistureVaporRiseHPa;
+        const eSatIn = satVaporPressure(tIn);
+        const rhIn = Math.max(18, Math.min(96, (eIn / eSatIn) * 100.0));
+        indoorRHList.push(rhIn);
+
+        const tDew = calcDewPoint(tIn, rhIn);
+        dewPointTemps.push(tDew);
+      });
+
+      // Summary statistics
+      const tInMean = indoorTemps.reduce((a, b) => a + b, 0) / 24;
+      const tInMin = Math.min(...indoorTemps);
+      const tInMax = Math.max(...indoorTemps);
+      const tSurfMin = Math.min(...wallSurfaceTemps);
+      const rhMean = indoorRHList.reduce((a, b) => a + b, 0) / 24;
+      const tDewMax = Math.max(...dewPointTemps);
+
+      // Condensation Risk Check
+      const condensationMargin = tSurfMin - tDewMax;
+      const hasCondensation = condensationMargin <= 0.5;
+
+      // Simplified comfort indicator; this is not an ASHRAE PMV calculation.
+      const tOperative = 0.5 * (tInMean + (wallSurfaceTemps.reduce((a, b) => a + b, 0) / 24));
+      const neutralTemp = isHotClimate ? 24.2 : 21.0;
+      const humidityPenalty = (rhMean - 45) * 0.008;
+      const pmvRaw = (tOperative - neutralTemp) * 0.25 + humidityPenalty;
+      const pmv = Math.max(-3.0, Math.min(3.0, pmvRaw));
+
+      // Cost & Weight Logistics Calculations
+      const structCost = opaqueArea * mat.costPerM2;
+      const wallRoofInsCost = opaqueArea * insThickM * ins.costPerM3;
+      const floorInsCost = floorArea * floorInsThickM * ins.costPerM3;
+      const insCost = wallRoofInsCost + floorInsCost;
+      const glazingCost = windowArea * 4800; // ₹4,800/m² double solar glazing
+      const hrvCost = hasHRV ? 38000 : 6000; // ₹38,000 for tactical HRV unit vs basic vent fan
+      const totalCostINR = structCost + insCost + glazingCost + hrvCost;
+      const totalCostUSD = totalCostINR / 83.0;
+
+      const structWeightKg = opaqueArea * mat.thickness * mat.rho;
+      const wallRoofInsWeightKg = opaqueArea * insThickM * ins.rho;
+      const floorInsWeightKg = floorArea * floorInsThickM * ins.rho;
+      const insWeightKg = wallRoofInsWeightKg + floorInsWeightKg;
+      const glazingWeightKg = windowArea * 28;
+      const totalWeightKg = structWeightKg + insWeightKg + glazingWeightKg + (hasHRV ? 45 : 10);
+
+      // Baseline Uninsulated Tent Fuel Comparison over 1 Season
+      const U_baseline = 5.2; // Uninsulated tent U-value
+      const UA_baseline = U_baseline * (opaqueArea + windowArea) + 0.34 * 0.8 * volume;
+      const targetComfortTemp = isHotClimate ? 24.0 : 21.0;
+      const deltaT_season = Math.max(8, Math.abs(targetComfortTemp - tMeanOut));
+      const baselineWattsRequired = Math.max(0, UA_baseline * deltaT_season - (isHotClimate ? 0 : Q_internal_sensible));
+      const currentDeficitDeg = isHotClimate
+        ? Math.max(0, tInMean - 25.0)
+        : Math.max(0, 20.5 - tInMean);
+      const currentWattsRequired = UA_total * currentDeficitDeg;
+
+      const wattsSaved = Math.max(0, baselineWattsRequired - currentWattsRequired);
+      const joulesSavedSeason = wattsSaved * 3600 * 24 * climate.seasonDays;
+      // 1 Liter of Diesel/Kerosene ≈ 36 MJ, Heater/Gen Efficiency ≈ 75% -> 27 MJ useful thermal energy per liter
+      const litersSavedSeason = isHotClimate ? 0 : joulesSavedSeason / (27.0 * 1e6);
+      const fuelMoneySavedINR = litersSavedSeason * climate.fuelPricePerLiter;
+
+      // Update KPI Cards
+      updateKPICards({
+        tInMean, tInMin, tInMax,
+        totalPhaseLag, decrementFactor,
+        pmv, rhMean, tDewMax, tSurfMin, hasCondensation,
+        totalCostINR, totalCostUSD, floorArea,
+        totalWeightKg, litersSavedSeason, fuelMoneySavedINR,
+        climate
+      });
+
+      // Save data & update Charts + Budget Table
+      lastSimData = {
+        hours, outdoorTemps, indoorTemps, wallSurfaceTemps, dewPointTemps,
+        solarGains, mat, ins, opaqueArea, windowArea,
+        structCost, insCost, glazingCost, hrvCost, totalCostINR,
+        structWeightKg, insWeightKg, glazingWeightKg, totalWeightKg,
+        floorArea, insThickMM, floorInsThickM,
+        litersSavedSeason, fuelMoneySavedINR, totalPhaseLag, tInMean,
+        UA_total, Q_internal_sensible, U_opaque, UA_vent, avgSolarWatts, climate
+      };
+
+      renderDiurnalChart(lastSimData);
+      renderSecondaryChart(lastSimData);
+      renderBudgetTable(lastSimData);
+    }
+
+    // =====================================================================
+    // 6. UPDATE TOP KPI CARDS
+    // =====================================================================
+    function updateKPICards(d) {
+      // KPI 1: Indoor Temp
+      document.getElementById('kpi-temp-main').textContent = `${d.tInMean.toFixed(1)}°C`;
+      document.getElementById('kpi-temp-sub').textContent = `Night Min: ${d.tInMin.toFixed(1)}°C | Day Peak: ${d.tInMax.toFixed(1)}°C`;
+      const tempBadge = document.getElementById('kpi-temp-badge');
+      if (d.tInMin >= 18.0 && d.tInMax <= 26.5) {
+        tempBadge.textContent = "Habitable Comfort";
+        tempBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      } else if (d.tInMin < 12.0) {
+        tempBadge.textContent = "Hypothermia Risk";
+        tempBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else if (d.tInMax > 28.5) {
+        tempBadge.textContent = "Overheating Risk";
+        tempBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else {
+        tempBadge.textContent = "Marginal / Cool";
+        tempBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+      }
+
+      // KPI 2: Phase Delay
+      document.getElementById('kpi-lag-main').textContent = `${d.totalPhaseLag.toFixed(1)} hrs`;
+      const swingReduction = ((1 - d.decrementFactor) * 100).toFixed(0);
+      document.getElementById('kpi-lag-sub').textContent = `Amplitude Dampening: ${swingReduction}% swing reduction`;
+      const lagBadge = document.getElementById('kpi-lag-badge');
+      if (d.totalPhaseLag >= 7.0) {
+        lagBadge.textContent = "Optimal Night Shift";
+        lagBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      } else if (d.totalPhaseLag >= 4.0) {
+        lagBadge.textContent = "Moderate Lag";
+        lagBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+      } else {
+        lagBadge.textContent = "Poor Thermal Lag";
+        lagBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      }
+
+      // KPI 3: Simplified comfort indicator
+      const pmvSign = d.pmv > 0 ? '+' : '';
+      document.getElementById('kpi-pmv-main').textContent = `${pmvSign}${d.pmv.toFixed(2)}`;
+      const pmvBadge = document.getElementById('kpi-pmv-badge');
+      if (Math.abs(d.pmv) <= 0.6) {
+        pmvBadge.textContent = "Neutral / Ideal";
+        pmvBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      } else if (d.pmv < -1.5) {
+        pmvBadge.textContent = "Cold Stress";
+        pmvBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else if (d.pmv > 1.5) {
+        pmvBadge.textContent = "Warm / Clammy";
+        pmvBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else {
+        pmvBadge.textContent = d.pmv < 0 ? "Slightly Cool" : "Slightly Warm";
+        pmvBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30";
+      }
+
+      // KPI 4: Humidity & Condensation
+      document.getElementById('kpi-rh-main').textContent = `${d.rhMean.toFixed(0)}% RH`;
+      document.getElementById('kpi-rh-sub').textContent = `Dew Point: ${d.tDewMax.toFixed(1)}°C | Min Wall: ${d.tSurfMin.toFixed(1)}°C`;
+      const rhBadge = document.getElementById('kpi-rh-badge');
+      if (d.hasCondensation) {
+        rhBadge.textContent = "⚠ Wall Condensation!";
+        rhBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else if (d.rhMean > 70) {
+        rhBadge.textContent = "Stuffy / Increase ACH";
+        rhBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else {
+        rhBadge.textContent = "Safe / Dry Wall";
+        rhBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      }
+
+      // KPI 5: Cost
+      const lakhs = d.totalCostINR / 100000;
+      document.getElementById('kpi-cost-main').textContent = `₹${lakhs.toFixed(2)} L`;
+      document.getElementById('kpi-cost-usd').textContent = `$${Math.round(d.totalCostUSD).toLocaleString()} USD`;
+      document.getElementById('kpi-cost-sub').textContent = `₹${Math.round(d.totalCostINR / d.floorArea).toLocaleString()} / m² floor area`;
+
+      // KPI 6: Fuel Saved & Weight
+      const tonnes = d.totalWeightKg / 1000;
+      document.getElementById('kpi-weight-badge').textContent = `${tonnes.toFixed(2)} Tonnes`;
+      const fuelValue = document.getElementById('kpi-fuel-main');
+      const fuelSub = document.getElementById('kpi-fuel-sub');
+      if (d.climate.tMax > 10) {
+        fuelValue.textContent = 'Not modeled';
+        fuelSub.textContent = 'Cooling-energy savings are not estimated';
+      } else {
+        const paybackSeasons = d.fuelMoneySavedINR > 0
+          ? (d.totalCostINR / d.fuelMoneySavedINR).toFixed(1)
+          : null;
+        fuelValue.textContent = `₹${Math.round(d.fuelMoneySavedINR).toLocaleString('en-IN')}/season`;
+        fuelSub.textContent = `Est. ${Math.round(d.litersSavedSeason).toLocaleString()} L fuel/season${paybackSeasons ? ` | Payback: ${paybackSeasons} seasons` : ''}`;
+      }
+    }
+
+    // =====================================================================
+    // 7. RENDER 24-HOUR DIURNAL CHART
+    // =====================================================================
+    function renderDiurnalChart(d) {
+      const ctx = document.getElementById('diurnalChart').getContext('2d');
+      const labels = d.hours.map(h => `${String(h).padStart(2, '0')}:00`);
+
+      const outPeakHour = 14;
+      const inPeakHour = (outPeakHour + Math.round(d.totalPhaseLag)) % 24;
+      document.getElementById('chart-phase-pill').textContent =
+        `Outdoor Peak: 14:00 → Indoor Peak: ${String(inPeakHour).padStart(2, '0')}:00 (Lag: ${d.totalPhaseLag.toFixed(1)}h)`;
+
+      const comfortUpper = d.hours.map(() => 24.0);
+      const comfortLower = d.hours.map(() => 18.0);
+
+      if (diurnalChartInstance) {
+        diurnalChartInstance.destroy();
+      }
+
+      diurnalChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Simulated Indoor Air (°C)',
+              data: d.indoorTemps.map(v => +v.toFixed(2)),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              borderWidth: 3,
+              tension: 0.4,
+              pointRadius: 2
+            },
+            {
+              label: 'Inner Wall Surface (°C)',
+              data: d.wallSurfaceTemps.map(v => +v.toFixed(2)),
+              borderColor: '#c084fc',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              tension: 0.4,
+              pointRadius: 0
+            },
+            {
+              label: 'Indoor Dew Point (°C)',
+              data: d.dewPointTemps.map(v => +v.toFixed(2)),
+              borderColor: '#38bdf8',
+              borderDash: [2, 3],
+              borderWidth: 2,
+              tension: 0.4,
+              pointRadius: 0
+            },
+            {
+              label: 'Outdoor Ambient (°C)',
+              data: d.outdoorTemps.map(v => +v.toFixed(2)),
+              borderColor: '#f59e0b',
+              borderDash: [6, 4],
+              borderWidth: 2,
+              tension: 0.4,
+              pointRadius: 0
+            },
+            {
+              label: 'Comfort Zone Upper (24°C)',
+              data: comfortUpper,
+              borderColor: 'rgba(16, 185, 129, 0.25)',
+              backgroundColor: 'rgba(16, 185, 129, 0.10)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: '+1'
+            },
+            {
+              label: 'Comfort Zone Lower (18°C)',
+              data: comfortLower,
+              borderColor: 'rgba(16, 185, 129, 0.25)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Inter', size: 11 },
+                filter: item => !item.text.includes('Comfort Zone Lower')
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#10b981',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { color: 'rgba(148, 163, 184, 0.08)' }
+            },
+            y: {
+              title: { display: true, text: 'Temperature (°C)', color: '#94a3b8', font: { size: 11 } },
+              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+              grid: { color: 'rgba(148, 163, 184, 0.08)' }
+            }
+          }
+        }
+      });
+    }
+
+    // =====================================================================
+    // 8. RENDER SECONDARY CHART (PCM EFFECTIVE HEAT CAPACITY OR HEAT BALANCE)
+    // =====================================================================
+    function switchSecondaryChart(mode) {
+      currentSecondaryMode = mode;
+      const btnPcm = document.getElementById('tab-btn-pcm');
+      const btnBal = document.getElementById('tab-btn-balance');
+      if (mode === 'pcm') {
+        btnPcm.className = "px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-semibold transition-all";
+        btnBal.className = "px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition-all";
+        document.getElementById('secondary-chart-title').textContent = "PCM Effective Heat Capacity C_p,eff(T)";
+        document.getElementById('secondary-chart-subtitle').textContent = "Latent heat fusion spike across melting window";
+      } else {
+        btnBal.className = "px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-semibold transition-all";
+        btnPcm.className = "px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition-all";
+        document.getElementById('secondary-chart-title').textContent = "Average Thermal Gain vs. Loss Breakdown";
+        document.getElementById('secondary-chart-subtitle').textContent = "Sensible heat sources vs. envelope & ventilation losses (Watts)";
+      }
+      if (lastSimData) renderSecondaryChart(lastSimData);
+    }
+
+    function renderSecondaryChart(d) {
+      const ctx = document.getElementById('secondaryChart').getContext('2d');
+      if (secondaryChartInstance) {
+        secondaryChartInstance.destroy();
+      }
+
+      const banner = document.getElementById('pcm-status-banner');
+
+      if (currentSecondaryMode === 'pcm') {
+        const tempAxis = [];
+        const cpValues = [];
+        for (let t = 12; t <= 30; t += 0.5) {
+          tempAxis.push(`${t.toFixed(1)}°C`);
+          cpValues.push(Math.round(getEffectiveCp(t, d.mat)));
+        }
+        const maxCp = Math.max(...cpValues);
+        if (d.mat.latentHeat > 0) {
+          banner.innerHTML = `<span>PCM Melting Window: <strong class="text-emerald-400">${(d.mat.tMelt - d.mat.deltaT/2).toFixed(1)}°C – ${(d.mat.tMelt + d.mat.deltaT/2).toFixed(1)}°C</strong></span><span class="font-mono text-amber-300">Peak C_p,eff: ${maxCp.toLocaleString()} J/kg·K</span>`;
+        } else {
+          banner.innerHTML = `<span>Sensible Material Only (No Latent Phase Change)</span><span class="font-mono text-slate-400">Constant C_p: ${d.mat.cpSolid.toLocaleString()} J/kg·K</span>`;
+        }
+
+        secondaryChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: tempAxis,
+            datasets: [{
+              label: 'Effective Specific Heat Capacity C_p,eff (J/kg·K)',
+              data: cpValues,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8', maxTicksLimit: 8, font: { family: 'JetBrains Mono', size: 10 } },
+                grid: { color: 'rgba(148, 163, 184, 0.08)' }
+              },
+              y: {
+                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+                grid: { color: 'rgba(148, 163, 184, 0.08)' }
+              }
+            }
+          }
+        });
+      } else {
+        // Thermal Balance Bar Chart
+        const deltaT = Math.abs(d.tInMean - (0.5 * (d.climate.tMin + d.climate.tMax)));
+        const condLoss = Math.round(d.U_opaque * d.opaqueArea * deltaT);
+        const winLoss = Math.round(2.2 * d.windowArea * deltaT);
+        const ventLoss = Math.round(d.UA_vent * deltaT);
+        const solarGain = Math.round(d.avgSolarWatts);
+        const internalGain = Math.round(d.Q_internal_sensible);
+
+        banner.innerHTML = `<span>Passive Gain: <strong class="text-emerald-400">${solarGain + internalGain} W</strong></span><span class="font-mono text-rose-300">Envelope + Vent Transfer: ${condLoss + winLoss + ventLoss} W</span>`;
+
+        secondaryChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Solar Gain', 'Human + Gear', 'Wall Conduction', 'Window Loss', 'Ventilation Loss'],
+            datasets: [{
+              label: 'Thermal Rate (Watts)',
+              data: [solarGain, internalGain, condLoss, winLoss, ventLoss],
+              backgroundColor: [
+                'rgba(16, 185, 129, 0.75)',
+                'rgba(52, 211, 153, 0.75)',
+                'rgba(244, 63, 94, 0.75)',
+                'rgba(251, 146, 60, 0.75)',
+                'rgba(56, 189, 248, 0.75)'
+              ],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#cbd5e1', font: { size: 10 } },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
+                grid: { color: 'rgba(148, 163, 184, 0.08)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =====================================================================
+    // 9. RENDER BUDGET & LOGISTICS BREAKDOWN TABLE
+    // =====================================================================
+    function renderBudgetTable(d) {
+      const tbody = document.getElementById('budget-table-body');
+      const hasHRV = document.getElementById('sim-hrv').checked;
+      const hasHeatingFuelEstimate = d.climate.tMax <= 10;
+
+      const paybackDays = d.fuelMoneySavedINR > 0
+        ? Math.round((d.totalCostINR / d.fuelMoneySavedINR) * d.climate.seasonDays)
+        : null;
+      const fiveYrSavingsLakhs = hasHeatingFuelEstimate
+        ? ((d.fuelMoneySavedINR * 5 - d.totalCostINR) / 100000).toFixed(2)
+        : null;
+
+      document.getElementById('roi-summary-pill').textContent =
+        hasHeatingFuelEstimate
+          ? `Heating-fuel payback: ${paybackDays === null ? 'not estimated' : `~${paybackDays} operating days`} | 5-season net estimate: ₹${fiveYrSavingsLakhs} Lakhs`
+          : 'Cooling-energy savings and payback are not modeled for this climate';
+      document.getElementById('budget-season-description').textContent =
+        hasHeatingFuelEstimate
+          ? `Estimated heating-fuel comparison over ${d.climate.seasonDays}-day season; indicative model, not a measured saving`
+          : `Cooling-energy savings are not modeled for this climate; no fuel or payback estimate is shown`;
+
+      tbody.innerHTML = `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-3 px-3 font-semibold text-white">1. Structural / Thermal Mass Layer</td>
+          <td class="py-3 px-3 text-emerald-300">${d.mat.name}</td>
+          <td class="py-3 px-3 font-mono">${d.opaqueArea.toFixed(1)} m²</td>
+          <td class="py-3 px-3 font-mono">${Math.round(d.structWeightKg).toLocaleString()} kg</td>
+          <td class="py-3 px-3 font-mono font-semibold">₹${Math.round(d.structCost).toLocaleString()}</td>
+          <td class="py-3 px-3 text-xs text-slate-300">Delivers ${d.mat.baseLagHours}h base phase delay ${d.mat.latentHeat > 0 ? `+ ${(d.mat.latentHeat/1000).toFixed(0)} kJ/kg latent storage` : ''}</td>
+        </tr>
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-3 px-3 font-semibold text-white">2. Thermal Insulation Envelope</td>
+          <td class="py-3 px-3 text-teal-300">${d.ins.name} (${d.insThickMM} mm walls/roof; ${(d.floorInsThickM * 1000).toFixed(1)} mm floor)</td>
+          <td class="py-3 px-3 font-mono">${(d.opaqueArea + d.floorArea).toFixed(1)} m²</td>
+          <td class="py-3 px-3 font-mono">${Math.round(d.insWeightKg).toLocaleString()} kg</td>
+          <td class="py-3 px-3 font-mono font-semibold">₹${Math.round(d.insCost).toLocaleString()}</td>
+          <td class="py-3 px-3 text-xs text-slate-300">Wall/roof U-value: ${d.U_opaque.toFixed(2)} W/m²K; floor insulation included in estimate</td>
+        </tr>
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-3 px-3 font-semibold text-white">3. South-Facing Solar Glazing</td>
+          <td class="py-3 px-3 text-amber-300">Double-Glazed Low-E Solar Window</td>
+          <td class="py-3 px-3 font-mono">${d.windowArea.toFixed(1)} m²</td>
+          <td class="py-3 px-3 font-mono">${Math.round(d.glazingWeightKg).toLocaleString()} kg</td>
+          <td class="py-3 px-3 font-mono font-semibold">₹${Math.round(d.glazingCost).toLocaleString()}</td>
+          <td class="py-3 px-3 text-xs text-slate-300">Captures ${Math.round(d.avgSolarWatts)}W average passive solar gain</td>
+        </tr>
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-3 px-3 font-semibold text-white">4. Ventilation & Moisture Control</td>
+          <td class="py-3 px-3 text-sky-300">${hasHRV ? 'Heat Recovery Ventilator (78% Eff.)' : 'Standard Exhaust Louver'}</td>
+          <td class="py-3 px-3 font-mono">1 Unit</td>
+          <td class="py-3 px-3 font-mono">${hasHRV ? '45 kg' : '10 kg'}</td>
+          <td class="py-3 px-3 font-mono font-semibold">₹${Math.round(d.hrvCost).toLocaleString()}</td>
+          <td class="py-3 px-3 text-xs text-slate-300">Flushes human latent moisture while retaining indoor heat</td>
+        </tr>
+        <tr class="bg-slate-950/90 font-bold text-white border-t-2 border-slate-700">
+          <td class="py-3.5 px-3">TOTAL PASSIVE SHELTER KIT</td>
+          <td class="py-3.5 px-3 text-emerald-400">Complete Area-Specific Package</td>
+          <td class="py-3.5 px-3 font-mono">${(d.opaqueArea + d.windowArea).toFixed(1)} m² Env</td>
+          <td class="py-3.5 px-3 font-mono text-teal-300">${(d.totalWeightKg / 1000).toFixed(2)} Tonnes</td>
+          <td class="py-3.5 px-3 font-mono text-emerald-400">₹${Math.round(d.totalCostINR).toLocaleString()}</td>
+          <td class="py-3.5 px-3 text-xs text-emerald-300">${hasHeatingFuelEstimate ? `Estimated heating-fuel savings: ${Math.round(d.litersSavedSeason).toLocaleString()} L (₹${Math.round(d.fuelMoneySavedINR).toLocaleString()}/season)` : 'Cooling-energy savings not modeled'}</td>
+        </tr>
+      `;
+    }
+
+    // =====================================================================
+    // 10. RENDER PAGE 3: MATERIALS & PCM ENCYCLOPEDIA CARDS
+    // =====================================================================
+    function renderMaterialsCatalog(filter = 'all') {
+      const grid = document.getElementById('materials-grid');
+      const allItems = [
+        ...Object.values(STRUCTURAL_MATERIALS).map(m => ({ ...m, layerType: 'structural' })),
+        ...Object.values(INSULATION_MATERIALS).filter(i => i.id !== 'none').map(i => ({
+          id: i.id,
+          name: i.name,
+          category: i.category,
+          thickness: 0.080,
+          k: i.k,
+          rho: i.rho,
+          cpSolid: i.cp,
+          latentHeat: 0,
+          baseLagHours: 1.2,
+          priceDisplay: i.priceDisplay,
+          costRating: i.costRating,
+          portability: i.portability,
+          integration: i.integration,
+          pros: i.pros,
+          cons: i.cons,
+          layerType: 'insulation'
+        }))
+      ];
+
+      const filtered = filter === 'all' ? allItems : allItems.filter(item => item.category === filter);
+
+      grid.innerHTML = filtered.map(item => {
+        const badgeColor = item.category === 'pcm'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : item.category === 'mass'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+
+        const categoryLabel = item.category === 'pcm'
+          ? 'Phase Change Composite (PCM)'
+          : item.category === 'mass'
+            ? 'Traditional High Thermal Mass'
+            : 'Insulation / Cladding';
+
+        return `
+          <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between shadow-xl"
+               data-tooltip-title="${item.name}"
+               data-tooltip-tag="${categoryLabel}"
+               data-tooltip-body="${item.integration} Cost Effectiveness: ${item.costRating}. Click 'Load into Simulator' below to test this material in a 24-hour cycle."
+               data-tooltip-formula="k = ${item.k} W/mK | ρ = ${item.rho} kg/m³ | Lag = ${item.baseLagHours} hrs">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-[11px] font-mono uppercase px-2.5 py-0.5 rounded-full border ${badgeColor}">${categoryLabel}</span>
+                <span class="text-xs font-mono text-emerald-400">(i)</span>
+              </div>
+
+              <h3 class="text-lg font-bold text-white mb-2">${item.name}</h3>
+              <p class="text-xs text-slate-300 mb-4 leading-relaxed"><strong class="text-slate-100">Integration:</strong> ${item.integration}</p>
+
+              <!-- Physical Properties Mini Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 font-mono text-xs">
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Conductivity (k)</span>
+                  <span class="text-white font-semibold">${item.k} W/mK</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Density (ρ)</span>
+                  <span class="text-white font-semibold">${item.rho} kg/m³</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Latent / Spec Heat</span>
+                  <span class="text-emerald-400 font-semibold">${item.latentHeat > 0 ? `${item.latentHeat/1000} kJ/kg` : `${item.cpSolid} J/kgK`}</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Phase Delay</span>
+                  <span class="text-amber-300 font-semibold">${item.baseLagHours} hrs</span>
+                </div>
+              </div>
+
+              <!-- Cost & Portability Strip -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-950/50 px-3 py-2 rounded-lg border border-slate-800/60 mb-4">
+                <div><span class="text-slate-400">Est. Cost:</span> <strong class="text-white font-mono">${item.priceDisplay}</strong></div>
+                <div><span class="text-slate-400">Portability:</span> <strong class="text-teal-300">${item.portability}</strong></div>
+              </div>
+
+              <!-- Pros & Cons -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
+                <div class="bg-emerald-950/20 border border-emerald-500/20 rounded-xl p-3">
+                  <div class="font-bold text-emerald-400 mb-1.5 uppercase tracking-wider text-[10px]">✔ Pros</div>
+                  <ul class="space-y-1 text-slate-300">
+                    ${item.pros.map(p => `<li class="flex items-start gap-1.5"><span class="text-emerald-400">•</span><span>${p}</span></li>`).join('')}
+                  </ul>
+                </div>
+                <div class="bg-rose-950/20 border border-rose-500/20 rounded-xl p-3">
+                  <div class="font-bold text-rose-400 mb-1.5 uppercase tracking-wider text-[10px]">✖ Cons</div>
+                  <ul class="space-y-1 text-slate-300">
+                    ${item.cons.map(c => `<li class="flex items-start gap-1.5"><span class="text-rose-400">•</span><span>${c}</span></li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="loadMaterialIntoSimulator('${item.id}', '${item.layerType}', '${item.name}')"
+                    class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 font-semibold text-xs border border-emerald-500/30 transition-all flex items-center justify-center gap-2">
+              <span>Load "${item.name.split(' ')[0]} ${item.name.split(' ')[1]}" into 24h Simulator</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterMaterials(category) {
+      ['all', 'pcm', 'mass', 'insulation'].forEach(cat => {
+        const btn = document.getElementById(`filter-${cat}`);
+        if (cat === category) {
+          btn.className = "mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition-all";
+        } else {
+          btn.className = "mat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition-all";
+        }
+      });
+      renderMaterialsCatalog(category);
+    }
+
+    function loadMaterialIntoSimulator(id, layerType, fullName) {
+      if (layerType === 'structural') {
+        document.getElementById('sim-material').value = id;
+      } else {
+        document.getElementById('sim-insulation').value = id;
+        if (parseInt(document.getElementById('sim-ins-thick').value) === 0) {
+          document.getElementById('sim-ins-thick').value = 80;
+        }
+      }
+      switchPage('simulator');
+      showToast("Material Applied to Simulator", fullName);
+    }
+
+    function showToast(title, msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3400);
+    }
+
+    // =====================================================================
+    // 11. GLOBAL HOVER TOOLTIP ENGINE
+    // =====================================================================
+    function initTooltipEngine() {
+      const tooltip = document.getElementById('global-tooltip');
+      const titleEl = document.getElementById('tooltip-title');
+      const tagEl = document.getElementById('tooltip-tag');
+      const bodyEl = document.getElementById('tooltip-body');
+      const formulaWrap = document.getElementById('tooltip-formula-wrap');
+      const formulaEl = document.getElementById('tooltip-formula');
+      let activeTarget = null;
+
+      document.addEventListener('mouseover', (event) => {
+        const target = event.target.closest('[data-tooltip-title]');
+        if (!target) {
+          tooltip.classList.add('opacity-0', 'scale-95');
+          activeTarget = null;
+          return;
+        }
+
+        if (target === activeTarget) return;
+        activeTarget = target;
+
+        titleEl.textContent = target.getAttribute('data-tooltip-title') || 'Information';
+        tagEl.textContent = target.getAttribute('data-tooltip-tag') || 'Insight';
+        bodyEl.textContent = target.getAttribute('data-tooltip-body') || '';
+
+        const formula = target.getAttribute('data-tooltip-formula');
+        if (formula) {
+          formulaWrap.classList.remove('hidden');
+          formulaEl.textContent = formula;
+        } else {
+          formulaWrap.classList.add('hidden');
+        }
+
+        const targetRect = target.getBoundingClientRect();
+        const tooltipRect = tooltip.getBoundingClientRect();
+        const padding = 16;
+        let left = targetRect.right + 12;
+        let top = targetRect.top;
+
+        if (left + tooltipRect.width + padding > window.innerWidth) {
+          left = targetRect.left - tooltipRect.width - 12;
+        }
+        if (left < padding) {
+          left = Math.max(padding, Math.min(targetRect.left, window.innerWidth - tooltipRect.width - padding));
+          top = targetRect.bottom + 12;
+        }
+        if (top + tooltipRect.height + padding > window.innerHeight) {
+          top = targetRect.bottom - tooltipRect.height;
+        }
+
+        tooltip.style.left = `${Math.max(padding, left)}px`;
+        tooltip.style.top = `${Math.max(padding, top)}px`;
+        tooltip.classList.remove('opacity-0', 'scale-95');
+      });
+
+      document.addEventListener('mouseout', (event) => {
+        const related = event.relatedTarget ? event.relatedTarget.closest('[data-tooltip-title]') : null;
+        if (!related) {
+          tooltip.classList.add('opacity-0', 'scale-95');
+          activeTarget = null;
+        }
+      });
+    }
+
+    // Initialize everything on load
+    window.onload = function () {
+      let savedTheme = 'light';
+      try {
+        savedTheme = localStorage.getItem('thermoshelter-theme') || 'light';
+      } catch (error) {
+        console.warn('Unable to read the saved theme preference from this browser.', error);
+      }
+      setTheme(savedTheme, false);
+      initTooltipEngine();
+      renderMaterialsCatalog('all');
+      runSimulation();
+    };
+  </script>
+</body>
+</html>
